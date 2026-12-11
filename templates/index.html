@@ -11,6 +11,17 @@
     </script>
   </head>
   <body>
+    <!-- Satu set ikon (Lucide, ISC): 18px, garis 1.5. Dipakai lewat <use href="#i-...">. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></symbol>
+    </svg>
     <div class="app">
       <header class="app-header">
         <div class="brand">
@@ -34,7 +45,7 @@
         <div class="header-actions">
           <button type="button" id="btnOpenSettings" class="btn btn-quiet">Pengaturan model</button>
           <button type="button" id="btnTheme" class="btn btn-quiet btn-square" aria-label="Ganti tema terang atau gelap" title="Ganti tema terang/gelap">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>
           </button>
         </div>
       </header>
@@ -43,7 +54,7 @@
         <strong class="error-title">Gagal</strong>
         <span id="errorText"></span>
         <button id="errorAction" type="button" class="btn btn-secondary" hidden></button>
-        <button id="errorClose" type="button" class="btn btn-quiet btn-square" aria-label="Tutup pesan">&times;</button>
+        <button id="errorClose" type="button" class="btn btn-quiet btn-square" aria-label="Tutup pesan"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
 
       <!-- ================================================================ -->
@@ -67,7 +78,7 @@
           <div id="summaryPanel" class="popover summary-hidden" role="dialog" aria-label="Ringkasan folder tujuan">
             <div class="popover-head">
               <strong>Ringkasan folder tujuan</strong>
-              <button id="btnCloseSummary" type="button" class="btn btn-quiet btn-square" aria-label="Tutup">&times;</button>
+              <button id="btnCloseSummary" type="button" class="btn btn-quiet btn-square" aria-label="Tutup"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
             </div>
             <div id="summaryBody" class="popover-body"></div>
           </div>
@@ -79,7 +90,7 @@
               <div id="cameraGroup" class="group">
                 <span class="group-label">Kamera</span>
                 <select id="cameraSelect" aria-label="Pilih kamera"></select>
-                <button id="btnRefreshCameras" type="button" class="btn btn-square" title="Muat ulang daftar kamera" aria-label="Muat ulang daftar kamera">&#8635;</button>
+                <button id="btnRefreshCameras" type="button" class="btn btn-square" title="Muat ulang daftar kamera" aria-label="Muat ulang daftar kamera"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
                 <select
                   id="resolutionSelect"
                   aria-label="Resolusi simpan"
@@ -225,7 +236,7 @@
             <section class="card card-fill">
               <div class="card-head">
                 <h2>Hasil di folder</h2>
-                <button id="btnSegListResults" type="button" class="btn btn-square" title="Muat ulang daftar hasil di folder ini" aria-label="Muat ulang daftar hasil">&#8635;</button>
+                <button id="btnSegListResults" type="button" class="btn btn-square" title="Muat ulang daftar hasil di folder ini" aria-label="Muat ulang daftar hasil"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
               </div>
               <input type="search" id="segResultsFilter" placeholder="Saring ID pasien atau nama file" />
               <div id="segResultsListBody" class="list">
@@ -261,8 +272,8 @@
               </div>
               <div class="group">
                 <span class="group-label keep">Ukuran sel</span>
-                <button type="button" id="btnSegCellShrink" class="btn btn-square" disabled title="Perkecil sel terpilih (-)" aria-label="Perkecil sel">&minus;</button>
-                <button type="button" id="btnSegCellGrow" class="btn btn-square" disabled title="Perbesar sel terpilih (+)" aria-label="Perbesar sel">+</button>
+                <button type="button" id="btnSegCellShrink" class="btn btn-square" disabled title="Perkecil sel terpilih (-)" aria-label="Perkecil sel"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <button type="button" id="btnSegCellGrow" class="btn btn-square" disabled title="Perbesar sel terpilih (+)" aria-label="Perbesar sel"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
               </div>
               <div class="group">
                 <span class="group-label">Tampilan</span>
@@ -270,9 +281,9 @@
               </div>
               <div class="group">
                 <span class="group-label">Zoom</span>
-                <button type="button" id="btnSegZoomOut" class="btn btn-square" aria-label="Perkecil tampilan">&minus;</button>
+                <button type="button" id="btnSegZoomOut" class="btn btn-square" aria-label="Perkecil tampilan"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
                 <span id="segZoomLabel" class="zoom-label">100%</span>
-                <button type="button" id="btnSegZoomIn" class="btn btn-square" aria-label="Perbesar tampilan">+</button>
+                <button type="button" id="btnSegZoomIn" class="btn btn-square" aria-label="Perbesar tampilan"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
                 <button type="button" id="btnSegZoomReset" class="btn">Reset</button>
               </div>
             </div>
@@ -384,7 +395,7 @@
     <dialog id="reportDialog" class="dialog" aria-labelledby="reportTitle">
       <div class="dialog-head">
         <h2 id="reportTitle">Laporan dan export</h2>
-        <button type="button" class="btn btn-quiet btn-square" data-close aria-label="Tutup">&times;</button>
+        <button type="button" class="btn btn-quiet btn-square" data-close aria-label="Tutup"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <p class="muted small">Untuk folder gambar yang sedang aktif. Kalau inisial pasien diisi, hanya pasien itu yang diekspor.</p>
       <div class="dialog-actions">
@@ -408,7 +419,7 @@
     <dialog id="settingsDialog" class="dialog" aria-labelledby="settingsTitle">
       <div class="dialog-head">
         <h2 id="settingsTitle">Pengaturan model</h2>
-        <button type="button" class="btn btn-quiet btn-square" data-close aria-label="Tutup">&times;</button>
+        <button type="button" class="btn btn-quiet btn-square" data-close aria-label="Tutup"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <p id="segModelStatusText" class="small">Memuat status model...</p>
       <label class="field field-stack" for="segModelPathInput">
@@ -422,7 +433,7 @@
           <option value="attributes">Atribut: ukuran, bentuk, warna (kelas diturunkan)</option>
         </select>
       </label>
-      <p class="muted small">Selama model masih mock, pilihan ini menentukan apa yang dikeluarkan mock, supaya alur model multi-label bisa diuji sebelum model aslinya siap.</p>
+      <p class="muted small">Selama masih memakai model uji, pilihan ini menentukan jenis hasil acak yang dibuat, supaya alur model multi-label bisa dicoba sebelum model aslinya siap.</p>
       <label class="field field-stack" for="segLowConfidenceThresholdInput" title="Sel dengan keyakinan di bawah angka ini ditandai dan digaris putus-putus">
         <span>Ambang keyakinan rendah (%)</span>
         <input type="number" id="segLowConfidenceThresholdInput" min="1" max="100" value="70" />
@@ -438,15 +449,15 @@
       <div class="modal-box preview-box">
         <div class="dialog-head">
           <span id="imagePreviewTitle" class="preview-title"></span>
-          <button id="btnClosePreview" type="button" class="btn btn-quiet btn-square" title="Tutup (Esc)" aria-label="Tutup">&times;</button>
+          <button id="btnClosePreview" type="button" class="btn btn-quiet btn-square" title="Tutup (Esc)" aria-label="Tutup"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div id="imagePreviewBody" class="image-preview-body">
           <img id="imagePreviewImg" alt="Pratinjau citra tersimpan" />
         </div>
         <div class="preview-foot">
-          <button id="btnPreviewPrev" type="button" class="btn">&lsaquo; Sebelumnya</button>
+          <button id="btnPreviewPrev" type="button" class="btn"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg> Sebelumnya</button>
           <span id="imagePreviewInfo" class="muted small"></span>
-          <button id="btnPreviewNext" type="button" class="btn">Berikutnya &rsaquo;</button>
+          <button id="btnPreviewNext" type="button" class="btn">Berikutnya <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
       </div>
     </div>

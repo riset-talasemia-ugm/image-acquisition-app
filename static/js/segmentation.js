@@ -325,7 +325,7 @@ function toggleSegAddMode() {
   applySegZoomTransform(); // ikut update cursor jadi crosshair/default
   if (segAddMode) {
     switchSegImageTab("result");
-    showToast('Mode tambah sel aktif -- klik posisi sel di gambar. Tekan "Tambah sel" lagi atau Esc untuk berhenti.');
+    showToast('Mode tambah sel aktif. Tekan posisi sel di gambar. Tekan "Tambah sel" lagi atau Esc untuk berhenti.');
   }
 }
 
@@ -479,7 +479,7 @@ function resetSegmentationResults() {
   updateCellSizeButtonsState();
   resetSegZoom();
   segResultBody.innerHTML =
-    '<span class="placeholder-text">Belum ada hasil<br />Klik "Jalankan segmentasi" (hasilnya masih data dummy/placeholder)</span>';
+    '<span class="placeholder-text">Belum ada hasil.<br />Tekan "Jalankan segmentasi". Model uji: kelas sel diisi acak.</span>';
   segDetectionsBody.innerHTML = '<div class="summary-row">Belum ada hasil.</div>';
   segBulkActionsBar.classList.add("view-hidden");
   renderInspector();
@@ -633,7 +633,7 @@ function sendCaptureToSegmentation() {
   segPatientNameInput.value = patientNameInput.value.trim();
   segSourceBody.innerHTML = segCurrentImageDataUrl
     ? `<img src="${segCurrentImageDataUrl}" alt="sumber" />`
-    : '<span class="placeholder-text">Gambar tersimpan. Klik "Jalankan segmentasi".</span>';
+    : '<span class="placeholder-text">Gambar tersimpan. Tekan "Jalankan segmentasi".</span>';
   btnRunSegmentation.disabled = false;
   resetSegmentationResults();
   switchTab("segmentation");
@@ -733,7 +733,7 @@ function updateSegTotalCellCount() {
   const correct = segDetections.filter((d) => d.doctorVerdict === "correct").length;
   const incorrect = segDetections.filter((d) => d.doctorVerdict === "incorrect").length;
   const reviewed = correct + incorrect;
-  const verdictText = reviewed > 0 ? `, direview ${reviewed}/${segDetections.length} (✓${correct} ✗${incorrect})` : "";
+  const verdictText = reviewed > 0 ? `, direview ${reviewed}/${segDetections.length} (${correct} benar, ${incorrect} salah)` : "";
   segTotalCellCount.textContent = `Jumlah sel terdeteksi: ${segDetections.length} sel${verdictText}`;
 }
 
@@ -832,11 +832,10 @@ function renderDetectionsList() {
       const manualTag = d.manual ? ' <span class="seg-manual-tag">manual</span>' : "";
       const lowConf =
         !d.manual && d.confidence < segLowConfidenceThreshold
-          ? ' <span class="seg-low-conf-tag">confidence rendah</span>'
+          ? ' <span class="seg-low-conf-tag">keyakinan rendah</span>'
           : "";
       const rowClass =
         "summary-row seg-detection-row" +
-        (!d.manual && d.confidence < segLowConfidenceThreshold ? " seg-row-low-confidence" : "") +
         (d.id === segActiveCellId ? " seg-row-active" : "");
       const checked = segSelectedCellIds.has(d.id) ? " checked" : "";
       // Penilaian dokter: apakah klasifikasi sel ini benar/salah menurut
@@ -847,12 +846,12 @@ function renderDetectionsList() {
       return `
         <div class="${rowClass}" data-cell-id="${d.id}">
           <input type="checkbox" class="seg-cell-checkbox" data-cell-id="${d.id}"${checked} />
-          <span>Sel #${i + 1} (conf. ${(d.confidence * 100).toFixed(0)}%)${corrected}${manualTag}${lowConf}</span>
+          <span>Sel #${i + 1} (yakin ${(d.confidence * 100).toFixed(0)}%)${corrected}${manualTag}${lowConf}</span>
           <div class="seg-row-controls">
             <select class="seg-class-select" data-cell-id="${d.id}">${options}</select>
-            <button type="button" class="seg-doctor-btn seg-doctor-btn-correct${verdictCorrectActive}" data-cell-id="${d.id}" data-verdict="correct" title="Tandai klasifikasi ini BENAR (penilaian dokter)">&check;</button>
-            <button type="button" class="seg-doctor-btn seg-doctor-btn-incorrect${verdictIncorrectActive}" data-cell-id="${d.id}" data-verdict="incorrect" title="Tandai klasifikasi ini SALAH (penilaian dokter)">&cross;</button>
-            <button type="button" class="seg-delete-btn" data-cell-id="${d.id}" title="Hapus deteksi ini">&times;</button>
+            <button type="button" class="seg-doctor-btn seg-doctor-btn-correct${verdictCorrectActive}" data-cell-id="${d.id}" data-verdict="correct" title="Tandai klasifikasi ini BENAR (penilaian dokter)"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button type="button" class="seg-doctor-btn seg-doctor-btn-incorrect${verdictIncorrectActive}" data-cell-id="${d.id}" data-verdict="incorrect" title="Tandai klasifikasi ini SALAH (penilaian dokter)"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <button type="button" class="seg-delete-btn" data-cell-id="${d.id}" title="Hapus sel ini"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
           </div>
         </div>
       `;
@@ -937,7 +936,7 @@ async function doRunSegmentation() {
   btnRunSegmentation.disabled = true;
   btnRunSegmentation.textContent = "Memproses...";
   segResultBody.innerHTML =
-    '<span class="placeholder-text">Memproses segmentasi (dummy)...<br />Model beneran belum terpasang</span>';
+    '<span class="placeholder-text">Memproses segmentasi...<br />Model uji: kelas sel diisi acak</span>';
 
   const res = await fetch("/api/segmentation/run", {
     method: "POST",
@@ -977,7 +976,7 @@ async function doRunSegmentation() {
   updateClassSummaryFromDetections();
   btnSaveSegmentation.disabled = false;
   switchSegImageTab("result");
-  if (data.mock) showToast(data.message);
+  if (data.mock) showToast("Segmentasi selesai. Model uji: kelas sel diisi acak."); // teks "message" server dikunci snapshot v0.1.0
 }
 
 async function doSaveSegmentation() {
@@ -1075,7 +1074,7 @@ async function doLoadSegPatientSummary() {
     .map((p) => {
       const verdictText =
         p.totalReviewed > 0
-          ? `, direview ${p.totalReviewed} (✓${p.totalCorrect} ✗${p.totalIncorrect})`
+          ? `, direview ${p.totalReviewed} (${p.totalCorrect} benar, ${p.totalIncorrect} salah)`
           : "";
       return `<div class="summary-row"><span>${p.patientId}</span><span>${p.totalImages} gambar, ${p.totalCells} sel${verdictText}</span></div>`;
     })
@@ -1249,7 +1248,7 @@ async function doSegBatchRun() {
     (selectData.unrated ? `${selectData.unrated} citra belum dinilai di layar Penilaian citra (tetap diproses).` : "");
   const choice = await showChoiceModal(
     `Ditemukan ${selectData.files.length} gambar di folder ini.` + (ratingNote ? `\n\n${ratingNote}` : "") + `\n\n` +
-    `Proses semua sekaligus? Hasilnya masih DUMMY/placeholder dan langsung ` +
+    `Proses semua sekaligus? Hasilnya dari model uji (kelas acak) dan langsung ` +
     `tersimpan (JSON detail + segmentation_log.csv). Setelah selesai, semua ` +
     `hasilnya bisa dibuka satu-satu langsung dari daftar "Hasil di Folder ` +
     `Ini" (tanpa dialog file lagi) buat direview/dikoreksi.\n\n` +
@@ -1295,7 +1294,7 @@ async function doSegBatchRun() {
     (runData.totalSkipped ? `, ${runData.totalSkipped} dilewati (sudah ada)` : "") +
     (runData.totalUnworthy ? `, ${runData.totalUnworthy} dilewati (tidak layak)` : "");
   showToast(
-    `${runData.totalImagesOk}/${runData.totalImages} gambar selesai diproses${skippedText} -- klik salah satu ` +
+    `${runData.totalImagesOk}/${runData.totalImages} gambar selesai diproses${skippedText}. Tekan salah satu ` +
     `baris di bawah untuk mulai review/koreksi.`
   );
 }
@@ -1331,7 +1330,7 @@ function doSegBulkApply() {
   renderDetectionsList();
   updateClassSummaryFromDetections();
   btnSaveSegmentation.disabled = segDetections.length === 0;
-  showToast(`${count} sel diubah ke kelas "${newLabel}". Jangan lupa klik "Simpan hasil".`);
+  showToast(`${count} sel diubah ke kelas "${newLabel}". Jangan lupa tekan "Simpan hasil".`);
 }
 
 // Alur "review by exception": dokter cuma perlu tandai sel yang SALAH (klik
@@ -1350,7 +1349,7 @@ function doSegMarkRestCorrect() {
   }
   unreviewed.forEach((d) => (d.doctorVerdict = "correct"));
   renderDetectionsList();
-  showToast(`${unreviewed.length} sel yang belum direview ditandai Benar. Jangan lupa klik "Simpan hasil".`);
+  showToast(`${unreviewed.length} sel yang belum direview ditandai Benar. Jangan lupa tekan "Simpan hasil".`);
 }
 
 // -----------------------------------------------------------------------
@@ -1366,9 +1365,9 @@ async function loadSegModelStatus() {
     document.getElementById("segModelOutputType").value = data.outputType || "single";
     // Selama model masih mock, statusnya harus mencolok di banner dan bar status.
     segModelBanner.textContent = data.usingMock
-      ? "Model yang terpasang masih mock: kelas sel diisi acak untuk uji alur."
+      ? "Yang terpasang masih model uji: kelas sel diisi acak."
       : "";
-    statusModel.textContent = data.usingMock ? "Model: mock, bukan model asli" : "Model: " + (data.modelPath || "terpasang");
+    statusModel.textContent = data.usingMock ? "Model uji, kelas acak" : "Model: " + (data.modelPath || "terpasang");
     statusModel.classList.toggle("status-warn", !!data.usingMock);
     if (data.lowConfidenceThreshold) {
       segLowConfidenceThresholdInput.value = data.lowConfidenceThreshold;
@@ -1502,7 +1501,7 @@ function renderInspector() {
   const progress = `
     <div class="review-progress">
       <div class="review-progress-text"><span>Direview</span><strong>${reviewed} dari ${total}</strong></div>
-      <div class="focus-bar"><div class="focus-bar-fill review-fill" style="width:${pct}%"></div></div>
+      <div class="focus-bar"><div class="focus-bar-fill review-fill" style="transform:scaleX(${pct / 100})"></div></div>
       ${total && reviewed < total ? '<button type="button" class="btn btn-block" data-action="rest" title="Tandai semua sel yang belum direview sebagai Benar">Tandai sisanya benar</button>' : ""}
     </div>`;
   const det = segDetections.find((d) => d.id === segActiveCellId);
@@ -1563,8 +1562,8 @@ function renderInspector() {
     <div class="card-head">
       <h2>Sel ${n} dari ${total}</h2>
       <div class="pager">
-        <button type="button" class="btn btn-square" data-action="prev" aria-label="Sel sebelumnya">&lsaquo;</button>
-        <button type="button" class="btn btn-square" data-action="next" aria-label="Sel berikutnya">&rsaquo;</button>
+        <button type="button" class="btn btn-square" data-action="prev" aria-label="Sel sebelumnya"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+        <button type="button" class="btn btn-square" data-action="next" aria-label="Sel berikutnya"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
       </div>
     </div>
     <div class="cell-head">

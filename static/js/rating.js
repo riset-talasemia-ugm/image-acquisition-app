@@ -37,7 +37,7 @@ function renderRatingForm() {
 
 function setRatingProgress(done, total) {
   document.getElementById("ratingProgress").textContent = total ? `${done} dari ${total} citra dinilai` : "";
-  document.getElementById("ratingBarFill").style.width = total ? `${(done / total) * 100}%` : "0";
+  document.getElementById("ratingBarFill").style.transform = `scaleX(${total ? done / total : 0})`;
 }
 
 async function loadRatingItem(id = null) {

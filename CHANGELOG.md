@@ -22,6 +22,9 @@ Target rilis 0.2.0: refactor backend tanpa mengubah perilaku (lihat `docs/refact
 - Tes baru `tests/test_galat.py` (7 tes).
 
 ### Fixed (target 0.3.0)
+- Tampilan dirapikan: lima ukuran huruf (terkecil 12 px), jarak dan radius seragam, huruf tebal seperlunya, satu set ikon garis.
+- Istilah model disamakan menjadi "model uji (kelas acak)", menggantikan mock/DUMMY/placeholder di layar dan laporan.
+- Laporan pasien: kotak kesimpulan dokter selebar halaman.
 - Panel Ringkasan folder tidak lagi terbuka sendiri dan menutupi status fokus; hanya lewat tombolnya.
 - Setelah sel terpilih dihapus, sel berikutnya langsung terpilih; panah bawah/atas memilih sel walau belum ada yang terpilih; tombol Delete yang ditahan tidak menghapus beruntun.
 - Penilaian citra dan daftar "Hasil di folder" memakai folder simpan Akuisisi tanpa dipilih ulang; daftar hasil diperbarui otomatis.

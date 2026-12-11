@@ -584,10 +584,10 @@ def api_segmentation_batch_run():
         "grandTotalCounts": grand_total_counts,
         "perImage": per_image_results,
         "message": (
-            f"Batch selesai (hasil DUMMY/placeholder) -- {total_processed} gambar diproses"
+            f"Batch selesai dengan model uji (kelas acak): {total_processed} gambar diproses"
             + (f", {total_skipped} dilewati (sudah ada)" if total_skipped else "")
             + (f", {total_unworthy} dilewati (tidak layak)" if total_unworthy else "")
-            + ". Model instance segmentation beneran belum dilatih."
+            + ". Model asli belum dilatih."
         ),
     })
 
@@ -698,7 +698,7 @@ def api_segmentation_model_status():
     if model_path:
         detail = (
             f'Path model tersimpan ("{model_path}"), tapi kode inference asli belum '
-            "dipasang -- ini baru tempat konfigurasi buat nanti."
+            "dipasang."
         )
     else:
         detail = "Belum ada path model dikonfigurasi."
@@ -709,7 +709,7 @@ def api_segmentation_model_status():
         "modelFileFound": model_file_found,
         "lowConfidenceThreshold": config["lowConfidenceThreshold"],
         "outputType": config.get("outputType", "single"),
-        "message": "Semua hasil segmentasi saat ini masih DUMMY/placeholder. " + detail,
+        "message": "Hasil segmentasi masih dari model uji: kelas sel diisi acak. " + detail,
     })
 
 

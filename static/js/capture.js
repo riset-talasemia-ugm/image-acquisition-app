@@ -346,7 +346,7 @@ function renderFocusStatus(q) {
   if (!q || !q.valid) {
     focusStatusLine.className = "focus-status focus-status-neutral";
     focusStatusLine.textContent = "Tidak ada sel terdeteksi di frame";
-    focusBarFill.style.width = "0";
+    focusBarFill.style.transform = "scaleX(0)";
     focusDetail.textContent = "";
     focusEdgeWarn.className = "focus-warn focus-warn-hidden";
     focusHint.textContent = "Frame kosong/seragam atau lensa tertutup.";
@@ -365,13 +365,13 @@ function renderFocusStatus(q) {
     const pct = Math.round(q.relLow * 100);
     focusStatusLine.className = "focus-status " + FOCUS_STATUS_STATUS_CLASS[q.status];
     focusStatusLine.textContent = `Fokus ${FOCUS_STATUS_LABEL[q.status]} (${pct}% dari puncak)`;
-    focusBarFill.style.width = pct + "%";
+    focusBarFill.style.transform = `scaleX(${Math.min(pct, 100) / 100})`;
     focusBarFill.style.background = relToColor(q.relLow);
     focusHint.textContent = "";
   } else {
     focusStatusLine.className = "focus-status focus-status-neutral";
     focusStatusLine.textContent = "Puncak fokus belum terkonfirmasi";
-    focusBarFill.style.width = "0";
+    focusBarFill.style.transform = "scaleX(0)";
     focusHint.textContent =
       "Putar fokus sedikit melewati titik paling tajam, lalu kembali, supaya ada pembanding.";
   }
@@ -441,7 +441,7 @@ function handleAutoGates(auto) {
   document.getElementById("autoGates").innerHTML = auto.gates
     .map((g) => {
       const cls = g.ok === true ? "gate-ok" : g.ok === false ? "gate-fail" : "gate-wait";
-      const mark = g.ok === true ? "&check;" : g.ok === false ? "&times;" : "&ndash;";
+      const mark = g.ok === true ? '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>' : g.ok === false ? '<svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>' : "&ndash;";
       const detail = g.detail ? `<span class="gate-detail">${g.detail}</span>` : "";
       return `<li class="${cls}"><span class="gate-mark">${mark}</span><span>${g.label}</span>${detail}</li>`;
     })
@@ -732,7 +732,7 @@ function addToGallery(filename, thumbnailBase64) {
   const item = document.createElement("div");
   item.className = "gallery-item";
   item.tabIndex = 0;
-  item.title = "Klik untuk preview";
+  item.title = "Tekan untuk memperbesar";
   item.innerHTML = `
     <img src="data:image/png;base64,${thumbnailBase64}" alt="${filename}" />
     <div class="gallery-label" title="${filename}">${filename}</div>
@@ -785,7 +785,7 @@ imagePreviewImg.addEventListener("load", () => {
   const entry = galleryEntries[previewIndex];
   const dims = `${imagePreviewImg.naturalWidth}x${imagePreviewImg.naturalHeight}`;
   imagePreviewInfo.textContent =
-    (entry.info ? entry.info + " · " : "") + dims + " · klik gambar untuk zoom 100%";
+    (entry.info ? entry.info + " · " : "") + dims + " · tekan gambar untuk zoom 100%";
 });
 imagePreviewImg.addEventListener("click", () => {
   imagePreviewImg.classList.toggle("image-preview-zoomed");

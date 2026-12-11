@@ -4,6 +4,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan pe
 
 ## [Unreleased]
 
+### Added
+- Mode demo (`run-demo.sh`, `run-demo.bat`, atau `DEMO=1`): kamera tiruan yang memutar enam citra contoh di `contoh/`, untuk presentasi tanpa mikroskop.
+
 Rencana: refactor struktur kode tanpa mengubah perilaku (lihat `docs/refactor/`). Target rilis 0.2.0.
 
 ## [0.1.0] - 2026-11-23

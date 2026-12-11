@@ -110,6 +110,12 @@ _CLIP_NEG_V2 = [
 
 # Berapa kali read() OpenCV boleh gagal berturut-turut sebelum dianggap
 OPENCV_DISCONNECT_THRESHOLD = 15
+
+# Mode demo (run-demo.sh / run-demo.bat): tambah kamera tiruan yang memutar
+# gambar di contoh/ sebagai stream, untuk presentasi tanpa mikroskop.
+DEMO_ENABLED = os.environ.get("DEMO", "0").strip() == "1"
+DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "contoh")
+DEMO_SECONDS_PER_IMAGE = 10
 LOG_FILENAME = "capture_log.csv"
 
 # Lindungi critical section /api/save (hitung iterasi + tulis file + tulis
@@ -299,6 +305,10 @@ class CameraManager:
         self._opencv_connected = False
         self._opencv_read_failures = 0
 
+        # State khusus backend demo (gambar contoh)
+        self._demo_frames = []
+        self._demo_start = 0.0
+
     def list_cameras(self, max_index=5):
         """Daftar kamera yang tersedia, gabungan SDK vendor ToupCam (kalau ada
         kamera yang cuma bisa dibaca lewat situ, mis. MiiCam di Linux) dan
@@ -306,6 +316,9 @@ class CameraManager:
         self._registry supaya open(index) tahu backend & device id yang tepat
         untuk index yang sama persis dengan yang ditampilkan di sini."""
         registry = []
+
+        if DEMO_ENABLED:
+            registry.append({"name": "Demo (gambar contoh)", "backend": "demo"})
 
         toupcam_sdk = _load_toupcam_sdk()
         if toupcam_sdk is not None:
@@ -379,6 +392,8 @@ class CameraManager:
 
             if entry is not None and entry["backend"] == "toupcam":
                 result = self._open_toupcam_locked(entry["toupcam_id"], width, height)
+            elif entry is not None and entry["backend"] == "demo":
+                result = self._open_demo_locked()
             else:
                 cv_index = entry["cv_index"] if entry is not None else index
                 result = self._open_opencv_locked(cv_index, width, height)
@@ -401,7 +416,22 @@ class CameraManager:
                 pass
             self._tc_handle = None
         self._tc_connected = False
+        self._demo_frames = []
         self.backend = None
+
+    def _open_demo_locked(self):
+        names = sorted(os.listdir(DEMO_DIR)) if os.path.isdir(DEMO_DIR) else []
+        frames = [cv2.imread(os.path.join(DEMO_DIR, n)) for n in names
+                  if n.lower().endswith((".jpg", ".png"))]
+        frames = [f for f in frames if f is not None]
+        if not frames:
+            return {"ok": False, "message": "Gambar contoh tidak ditemukan di folder contoh/."}
+        self._demo_frames = frames
+        self._demo_start = time.monotonic()
+        self.last_frame = frames[0]
+        self.backend = "demo"
+        height, width = frames[0].shape[:2]
+        return {"ok": True, "width": width, "height": height}
 
     def _open_opencv_locked(self, cv_index, width, height):
         backend = cv2.CAP_DSHOW if os.name == "nt" else 0
@@ -537,6 +567,11 @@ class CameraManager:
                 if not self._tc_connected or self._tc_handle is None:
                     return None
                 return self.last_frame
+            if self.backend == "demo":
+                elapsed = time.monotonic() - self._demo_start
+                i = int(elapsed / DEMO_SECONDS_PER_IMAGE) % len(self._demo_frames)
+                self.last_frame = self._demo_frames[i]
+                return self.last_frame
             if self.cap is None or not self.cap.isOpened():
                 return None
             ok, frame = self.cap.read()
@@ -565,6 +600,8 @@ class CameraManager:
     def is_connected(self):
         if self.backend == "toupcam":
             return self._tc_handle is not None and self._tc_connected
+        if self.backend == "demo":
+            return True
         return self.cap is not None and self.cap.isOpened() and self._opencv_connected
 
     def open_settings_dialog(self):

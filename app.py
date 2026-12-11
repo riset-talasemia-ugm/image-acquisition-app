@@ -111,8 +111,9 @@ _CLIP_NEG_V2 = [
 # Berapa kali read() OpenCV boleh gagal berturut-turut sebelum dianggap
 OPENCV_DISCONNECT_THRESHOLD = 15
 
-# Mode demo (run-demo.sh / run-demo.bat): tambah kamera tiruan yang memutar
-# gambar di contoh/ sebagai stream, untuk presentasi tanpa mikroskop.
+# Mode demo: kamera tiruan yang memutar gambar di contoh/ sebagai stream.
+# Selalu ada lewat run-demo.sh / run-demo.bat; selain itu hanya muncul kalau
+# tidak ada kamera lain yang terdeteksi.
 DEMO_ENABLED = os.environ.get("DEMO", "0").strip() == "1"
 DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "contoh")
 DEMO_SECONDS_PER_IMAGE = 10
@@ -354,6 +355,9 @@ class CameraManager:
                 registry.extend(self._probe_opencv_indices(max_index))
         else:
             registry.extend(self._probe_opencv_indices(max_index))
+
+        if not registry:
+            registry.append({"name": "Demo (gambar contoh)", "backend": "demo"})
 
         for i, entry in enumerate(registry):
             entry["index"] = i

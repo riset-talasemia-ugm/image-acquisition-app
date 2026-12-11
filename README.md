@@ -81,7 +81,7 @@ bash run-demo.sh      # Jetson/Ubuntu (Windows: double-click run-demo.bat)
 2. Isi inisial (mis. `demo`), klik **Capture**, pilih **Lokasi Simpan**, lalu **Save**.
 3. **Kirim ke Segmentasi** untuk menunjukkan alur analisis. Hasilnya masih **dummy (acak)**, bukan keluaran model.
 
-Kamera asli (mis. MiiCam) tetap bisa dipilih di dropdown. Karena citra contoh diam, kartu fokus menampilkan "Puncak fokus belum terkonfirmasi"; itu wajar. `run.sh`/`run.bat` biasa tidak menampilkan kamera demo.
+Kamera asli (mis. MiiCam) tetap bisa dipilih di dropdown. Karena citra contoh diam, kartu fokus menampilkan "Puncak fokus belum terkonfirmasi"; itu wajar. Lewat `run.sh`/`run.bat` biasa, kamera demo hanya muncul kalau tidak ada kamera lain yang terdeteksi.
 
 ## Alur pemakaian
 

@@ -239,7 +239,7 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 .group + .group { padding-left: 12px; border-left: 1px solid var(--line); }
 .group-label { font-size: 12px; color: var(--muted); margin-right: 2px; }
 
-.seg-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg-toggle { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg-image-tab {
   min-height: 40px;
   padding: 0 12px;
@@ -395,9 +395,12 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 
 /* Citra diam di kanan live, sama besar, selama ada citra belum disimpan. */
 .still-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 3px solid var(--ink); background: var(--specimen-bg); }
-.still-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.still-head { display: flex; align-items: center; gap: 10px; height: 36px; flex: none; overflow: hidden; white-space: nowrap; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .still-pane > .specimen { flex: 1; min-height: 0; }
-.still-badges { padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.still-badges { display: flex; align-items: center; gap: 6px; height: 36px; flex: none; overflow: hidden; white-space: nowrap; padding: 0 12px; background: var(--panel); border-top: 1px solid var(--line); }
+/* Live diberi ruang kosong setinggi kepala dan kaki citra diam (dan garis tepinya),
+   supaya kedua citra sama besar. */
+.specimen-wrap:has(> .still-pane:not(.view-hidden)) > #streamBody { padding: 36px 3px 36px 0; }
 .stage-caption { padding: 6px 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
 .stage-caption:empty { display: none; }
 .zoom-label { min-width: 48px; text-align: center; font-size: 14px; }
@@ -762,11 +765,34 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); bord
 }
 .toast-hidden { display: none; }
 
+/* Toolbar satu baris di laptop: label kelompok yang sudah jelas dari isinya disembunyikan. */
+@media (max-width: 1800px) {
+  .toolbar { gap: 6px 8px; padding: 6px 8px; }
+  .toolbar .group + .group { padding-left: 8px; }
+  .toolbar .group-label:not(.keep) { display: none; }
+  .toolbar select { max-width: 170px; }
+  .toolbar .btn:not(.btn-square), .toolbar .seg-image-tab { padding: 0 9px; }
+}
+
 /* Layar sempit (mis. 1280x800 dengan zoom): panel kanan Analisis sedikit menyempit. */
 @media (max-width: 1360px) {
   .brand span { display: none; }
   .step-text small { display: none; }
   .seg-main { grid-template-columns: 230px minmax(0, 1fr) 320px; }
+  .toolbar { gap: 6px; padding: 4px 6px; }
+  .toolbar .group + .group { padding-left: 6px; }
+  .toolbar .group { gap: 4px; }
+  .toolbar select { max-width: 130px; }
+  .toolbar .btn:not(.btn-square), .toolbar .seg-image-tab { padding: 0 6px; font-size: 13px; }
+  .toolbar .switch-label { font-size: 13px; gap: 4px; }
+  .toolbar .zoom-label { min-width: 40px; font-size: 13px; }
+  .session-bar { gap: 8px; }
+  .session-bar .group { gap: 4px; }
+  .session-bar .group + .group { padding-left: 8px; }
+  .session-bar .group-label { display: none; }
+  .session-bar .btn { padding: 0 10px; }
+  #segmentationView .session-bar .field input { width: 100px; }
+  .side-left .seg-image-tab { padding: 0 8px; font-size: 13px; }
   .reason-btn, .rating-nav .btn { padding: 0 6px; white-space: normal; }
 }
 

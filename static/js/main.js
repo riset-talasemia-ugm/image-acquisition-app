@@ -1,7 +1,16 @@
 // Pendaftaran event dan inisialisasi. Dimuat paling akhir.
 tabCapture.addEventListener("click", () => switchTab("capture"));
-tabSegmentation.addEventListener("click", () => switchTab("segmentation"));
-tabRating.addEventListener("click", () => switchTab("rating"));
+tabSegmentation.addEventListener("click", () => {
+  switchTab("segmentation");
+  // Belum ada gambar/hasil yang dibuka: pakai folder simpan Akuisisi.
+  if (!segActiveFolder && selectedFolder) setSegActiveFolder(selectedFolder);
+});
+tabRating.addEventListener("click", () => {
+  switchTab("rating");
+  // Ikuti folder simpan Akuisisi selama penilai belum memilih folder sendiri.
+  if (!ratingFolderChosen && selectedFolder && selectedFolder !== ratingFolder) setRatingFolder(selectedFolder);
+  else if (!ratingItem) loadRatingItem(); // mungkin ada citra baru sejak terakhir dibuka
+});
 
 ratingRater.value = localStorage.getItem("adt-rater") || "";
 ratingRater.addEventListener("change", () => {
@@ -68,7 +77,6 @@ btnSave.addEventListener("click", doSave);
 btnSummary.addEventListener("click", loadFolderSummary);
 btnCloseSummary.addEventListener("click", () => {
   summaryPanel.classList.add("summary-hidden");
-  summaryDismissed = true;
 });
 patientNameInput.addEventListener("input", () => {
   updateSaveButtonState();

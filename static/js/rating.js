@@ -12,6 +12,7 @@ const btnRateNext = document.getElementById("btnRateNext");
 const btnRatePrev = document.getElementById("btnRatePrev");
 
 let ratingFolder = null;
+let ratingFolderChosen = false; // true kalau penilai memilih folder sendiri
 let ratingItem = null; // {id, position, ...} citra yang sedang dinilai
 let ratingVerdict = null; // "layak" | "tidak"
 let ratingChosen = new Set();
@@ -105,15 +106,21 @@ async function submitRating() {
   await loadRatingItem();
 }
 
+function setRatingFolder(path) {
+  ratingFolder = path;
+  ratingFolderPath.textContent = path;
+  ratingFolderPath.title = path;
+  ratingHistory.length = 0;
+  ratingItem = null;
+  loadRatingItem();
+}
+
 async function selectRatingFolder() {
   const res = await fetch("/api/select-folder", { method: "POST" });
   const data = await res.json();
   if (!data.ok) return;
-  ratingFolder = data.path;
-  ratingFolderPath.textContent = data.path;
-  ratingFolderPath.title = data.path;
-  ratingHistory.length = 0;
-  loadRatingItem();
+  ratingFolderChosen = true;
+  setRatingFolder(data.path);
 }
 
 function setRatingVerdict(v) {

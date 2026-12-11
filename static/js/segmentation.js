@@ -415,14 +415,19 @@ function splitDeleted(list) {
 function deleteDetection(cellId) {
   const removed = segDetections.find((d) => d.id === cellId);
   if (removed && !removed.manual) segDeleted.push({ ...removed, deletedByDoctor: true });
+  const wasActive = segActiveCellId === cellId;
+  const idx = segDetections.findIndex((d) => d.id === cellId);
   segDetections = segDetections.filter((d) => d.id !== cellId);
-  if (segActiveCellId === cellId) segActiveCellId = null;
+  // Sel terpilih dihapus: pindah ke sel berikutnya supaya review berlanjut.
+  const next = segDetections[Math.min(idx, segDetections.length - 1)];
+  if (wasActive) segActiveCellId = null;
   segSelectedCellIds.delete(cellId);
   renderSegmentationOverlay();
   renderDetectionsList();
   updateClassSummaryFromDetections();
   btnSaveSegmentation.disabled = segDetections.length === 0;
   updateCellSizeButtonsState();
+  if (wasActive && next) setActiveCell(next.id);
 }
 
 // Sinkronkan highlight baris di Daftar Sel <-> polygon di overlay gambar,
@@ -509,7 +514,7 @@ async function doSelectSegmentationImage() {
     return;
   }
   segSelectedPath = data.path;
-  segActiveFolder = segFolderOf(data.path);
+  setSegActiveFolder(segFolderOf(data.path));
   segCurrentImageDataUrl = `data:image/png;base64,${data.image}`;
   segImagePathEl.textContent = "Gambar: " + data.path;
   segSourceBody.innerHTML = `<img src="${segCurrentImageDataUrl}" alt="${data.filename}" />`;
@@ -524,7 +529,7 @@ async function doSelectSegmentationImage() {
 // jadi kontraknya konsisten dari dua jalur itu.
 function applyLoadedSegmentationResult(data) {
   segSelectedPath = data.path;
-  if (data.path) segActiveFolder = segFolderOf(data.path);
+  if (data.path) setSegActiveFolder(segFolderOf(data.path));
   // Hasil lama yang disimpan sebelum inisial pasien wajib/otomatis terisi
   // bisa aja patientId-nya kosong -- coba tebak dari nama file gambar
   // sumbernya (lihat guessPatientIdFromFilename) daripada dibiarkan kosong.
@@ -622,7 +627,7 @@ async function doLoadSegmentationResultByPath(detailPath) {
 function sendCaptureToSegmentation() {
   if (!lastSavedFullPath) return;
   segSelectedPath = lastSavedFullPath;
-  segActiveFolder = segFolderOf(lastSavedFullPath);
+  setSegActiveFolder(segFolderOf(lastSavedFullPath));
   segCurrentImageDataUrl = lastCapturedImage ? `data:image/png;base64,${lastCapturedImage}` : null;
   segImagePathEl.textContent = "Gambar: " + segSelectedPath;
   segPatientNameInput.value = patientNameInput.value.trim();
@@ -787,7 +792,7 @@ async function offerSegDraftRecovery() {
   }
   resetSegmentationResults();
   segSelectedPath = data.path;
-  segActiveFolder = segFolderOf(data.path);
+  setSegActiveFolder(segFolderOf(data.path));
   segCurrentImageDataUrl = `data:image/png;base64,${data.image}`;
   segImgW = data.width;
   segImgH = data.height;
@@ -1022,6 +1027,7 @@ async function trySaveSegmentation(force) {
 
   segCleanJson = JSON.stringify(segAllDetections());
   localStorage.removeItem("adt-seg-draft");
+  loadSegResultsListForFolder(segActiveFolder);
   const dupNote = data.isDuplicate ? " (ditandai duplikat)" : "";
   showToast(
     `Tersimpan (${data.totalCells} sel)${dupNote} -- lihat segmentation_log.csv di folder gambar sumber.`
@@ -1032,6 +1038,13 @@ async function trySaveSegmentation(force) {
 // Ringkasan per pasien (agregasi segmentation_log.csv di folder gambar
 // aktif) & proses batch satu folder sekaligus
 // -----------------------------------------------------------------------
+// Ganti folder aktif dan langsung muat daftar "Hasil di folder".
+function setSegActiveFolder(folder) {
+  if (folder === segActiveFolder) return;
+  segActiveFolder = folder;
+  loadSegResultsListForFolder(folder);
+}
+
 function segFolderOf(path) {
   const idx = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return idx >= 0 ? path.substring(0, idx) : path;
@@ -1192,6 +1205,7 @@ function applySegResultsFilter() {
 async function loadSegResultsListForFolder(folder) {
   const res = await fetch("/api/segmentation/list-results?folder=" + encodeURIComponent(folder));
   const data = await res.json();
+  if (folder !== segActiveFolder) return; // folder aktif sudah berganti selama menunggu
   if (!data.ok) {
     segResultsListCache = [];
     segResultsListBody.innerHTML = `<div class="summary-row">${data.message || "Gagal memuat daftar."}</div>`;
@@ -1411,12 +1425,20 @@ window.addEventListener("keydown", (e) => {
     toggleSegAddMode();
     return;
   }
-  if (segActiveCellId === null) return;
+  if (segActiveCellId === null) {
+    // Belum ada sel terpilih: panah bawah/atas memilih sel pertama/terakhir.
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && segDetections.length) {
+      e.preventDefault();
+      setActiveCell(segDetections[e.key === "ArrowDown" ? 0 : segDetections.length - 1].id);
+    }
+    return;
+  }
   const det = segDetections.find((d) => d.id === segActiveCellId);
   if (!det) return;
 
   if (e.key === "Delete" || e.key === "Backspace") {
     e.preventDefault();
+    if (e.repeat) return; // tombol ditahan tidak boleh menghapus sel berturut-turut
     deleteDetection(segActiveCellId);
     return;
   }

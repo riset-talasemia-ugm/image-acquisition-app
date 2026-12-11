@@ -22,6 +22,11 @@ Target rilis 0.2.0: refactor backend tanpa mengubah perilaku (lihat `docs/refact
 - Tes baru `tests/test_galat.py` (7 tes).
 
 ### Fixed (target 0.3.0)
+- Panel Ringkasan folder tidak lagi terbuka sendiri dan menutupi status fokus; hanya lewat tombolnya.
+- Setelah sel terpilih dihapus, sel berikutnya langsung terpilih; panah bawah/atas memilih sel walau belum ada yang terpilih; tombol Delete yang ditahan tidak menghapus beruntun.
+- Penilaian citra dan daftar "Hasil di folder" memakai folder simpan Akuisisi tanpa dipilih ulang; daftar hasil diperbarui otomatis.
+- Toolbar satu baris di 1280 dan 1600; live dan citra diam sama besar; tombol Grafik tidak terpotong.
+- `model_config.json` bawaan tidak lagi berisi path uji "tes".
 - Tombol Benar/Salah, "Simpan dan berikutnya", dan Simpan terpotong di bawah layar pendek. Dua yang pertama kini menempel di dasar panel; di layar pendek kartu kualitas fokus pindah ke bawah Ambil citra dan Simpan.
 - Sel yang dihapus dokter dulu dibuang dari data, sehingga deteksi salah model tidak tercatat. Kini disimpan dengan `deletedByDoctor: true` di file detail, disembunyikan di UI, dan tidak dihitung (jumlah sel, log, laporan, Excel, COCO; helper `active_detections`). Mask asli model disimpan di `originalMask` saat ukuran sel diubah.
 - Menyimpan review dokter yang hanya menambah verdict (tanpa mengubah kelas) dianggap "duplikat" dan bisa batal tersimpan bila pengguna menekan Batal. Cek duplikat kini membandingkan isi deteksi lengkap dengan file tersimpan terakhir (ada sejak v0.1.0).

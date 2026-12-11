@@ -696,7 +696,7 @@ async function doSelectFolder() {
   btnSummary.disabled = false;
   updateSaveButtonState();
   saveSession();
-  loadFolderSummary();
+  loadFolderSummary({ show: false });
   refreshSystemStatus();
 }
 
@@ -809,7 +809,6 @@ window.addEventListener("keydown", (e) => {
   if (e.key === " " || e.code === "Space") e.preventDefault(); // cegah halaman ikut scroll
 });
 
-let summaryDismissed = false; // true kalau user sengaja nutup panel ringkasan
 
 let folderSummaryCache = []; // [{id, count}] dari ringkasan folder terakhir
 
@@ -906,7 +905,6 @@ async function offerCaptureRecovery() {
 }
 
 async function loadFolderSummary(options = {}) {
-  const forceShow = options.forceShow !== false; // default true
   if (!selectedFolder) return;
   const res = await fetch("/api/folder-summary?folder=" + encodeURIComponent(selectedFolder));
   const data = await res.json();
@@ -933,8 +931,8 @@ async function loadFolderSummary(options = {}) {
       rows +
       `<div class="summary-total">Total: ${data.totalPatients} pasien, ${data.totalFiles} gambar</div>`;
   }
-  if (forceShow) summaryDismissed = false;
-  if (!summaryDismissed && options.show !== false) summaryPanel.classList.remove("summary-hidden");
+  // Panel hanya dibuka lewat tombolnya; yang lain cukup memperbarui isinya.
+  if (options.show !== false) summaryPanel.classList.remove("summary-hidden");
 }
 
 function updateSaveButtonState() {
@@ -1042,7 +1040,7 @@ async function doSave(mode) {
   btnSendToSegmentation.disabled = false;
   if (lastCapturedImage) addToGallery(data.filename, lastCapturedImage);
   document.getElementById("sessionCount").textContent = galleryEntries.length;
-  loadFolderSummary({ forceShow: false });
+  loadFolderSummary({ forceShow: false, show: false });
   refreshSystemStatus();
 }
 

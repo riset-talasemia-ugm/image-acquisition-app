@@ -20,6 +20,7 @@ import re
 import shutil
 import sys
 import unittest
+from unittest import mock
 
 import cv2
 import numpy as np
@@ -297,8 +298,10 @@ class TestSegmentation(Base):
         wb.close()
 
         for only in (False, True):
-            coco = self.client.post("/api/segmentation/export-coco",
-                                    json={"folder": self.dir, "onlyReviewed": only}).get_json()
+            # Snapshot direkam saat model_config.json repo berisi "tes"; jadikan masukan eksplisit.
+            with mock.patch("segmentation.export._load_model_config", return_value={"modelPath": "tes"}):
+                coco = self.client.post("/api/segmentation/export-coco",
+                                        json={"folder": self.dir, "onlyReviewed": only}).get_json()
             with open(coco["path"], encoding="utf-8") as f:
                 content = json.load(f)
             self.assertEqual([c["name"] for c in content["categories"]], RBC_CLASS_LABELS)

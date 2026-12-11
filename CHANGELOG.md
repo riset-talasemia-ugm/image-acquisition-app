@@ -22,6 +22,7 @@ Target rilis 0.2.0: refactor backend tanpa mengubah perilaku (lihat `docs/refact
 - Tes baru `tests/test_galat.py` (7 tes).
 
 ### Fixed (target 0.3.0)
+- Tombol Benar/Salah, "Simpan dan berikutnya", dan Simpan terpotong di bawah layar pendek. Dua yang pertama kini menempel di dasar panel; di layar pendek kartu kualitas fokus pindah ke bawah Ambil citra dan Simpan.
 - Sel yang dihapus dokter dulu dibuang dari data, sehingga deteksi salah model tidak tercatat. Kini disimpan dengan `deletedByDoctor: true` di file detail, disembunyikan di UI, dan tidak dihitung (jumlah sel, log, laporan, Excel, COCO; helper `active_detections`). Mask asli model disimpan di `originalMask` saat ukuran sel diubah.
 - Menyimpan review dokter yang hanya menambah verdict (tanpa mengubah kelas) dianggap "duplikat" dan bisa batal tersimpan bila pengguna menekan Batal. Cek duplikat kini membandingkan isi deteksi lengkap dengan file tersimpan terakhir (ada sejak v0.1.0).
 - Spasi saat modal konfirmasi terbuka menekan tombol yang disorot (mis. "tetap simpan" citra buram). Kini Spasi diabaikan di modal, Enter memilih (juga setelah klik di luar kotak), Esc membatalkan.
@@ -29,6 +30,7 @@ Target rilis 0.2.0: refactor backend tanpa mengubah perilaku (lihat `docs/refact
 - Grafik jumlah per kelas tidak terbaca di panel sempit (SVG 820 px diperkecil). Diganti batang horizontal dengan label dan angka biasa.
 
 ### Added (target 0.3.0)
+- Mode demo (`run-demo.sh`, `run-demo.bat`, atau `DEMO=1`): kamera tiruan yang memutar enam citra contoh di `contoh/`. Tanpa `DEMO=1`, kamera demo muncul otomatis kalau tidak ada kamera terdeteksi. Tes `tests/test_demo.py`.
 - Capture otomatis tingkat 1 (UC-13): setelan di toolbar Akuisisi (default mati). Aplikasi memotret dan menyimpan sendiri saat frame lolos gerbang berurutan: ada sel, meja diam, lapang baru (bukan duplikat citra tersimpan terakhir), fokus di puncak dan baik. Daftar gerbang tampil di atas stream; citra otomatis ditandai "O" di riwayat. CLIP mode bayangan (dicatat, tidak memblokir). Ambang di `config.py` (`AUTO_*`), masih heuristik.
 - Kolom `capture_mode` di `capture_log.csv` (`manual` / `otomatis-1`), dengan migrasi otomatis log lama. Daftar kolom di `tests/test_v010.py` ikut ditambah (perubahan format yang disengaja, bukan perekaman ulang snapshot).
 - Tes `tests/test_autocapture.py` (7 tes).

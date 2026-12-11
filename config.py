@@ -88,6 +88,13 @@ _CLIP_NEG_V2 = [
 # Berapa kali read() OpenCV boleh gagal berturut-turut sebelum dianggap
 OPENCV_DISCONNECT_THRESHOLD = 15
 
+# Mode demo: kamera tiruan yang memutar gambar di contoh/ sebagai stream.
+# Selalu ada lewat run-demo.sh / run-demo.bat; selain itu hanya muncul kalau
+# tidak ada kamera lain yang terdeteksi.
+DEMO_ENABLED = os.environ.get("DEMO", "0").strip() == "1"
+DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "contoh")
+DEMO_SECONDS_PER_IMAGE = 10
+
 # Kamera "terhubung" tapi isi frame tidak berubah sama sekali selama sekian
 # detik (selagi stream dibaca) dianggap beku. Sensor asli selalu punya derau,
 # jadi frame identik berturut-turut berarti driver/kamera macet. Frame yang

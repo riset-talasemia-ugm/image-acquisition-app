@@ -620,6 +620,8 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 .hbar-dim .hbar-fill { opacity: 0.25; }
 
 .inspector { flex: none; }
+/* Benar/Salah tetap terlihat di dasar panel walau inspektur lebih tinggi dari layar. */
+.inspector .verdict { position: sticky; bottom: 0; z-index: 1; padding: 8px 0; background: var(--panel); }
 .pager { display: flex; gap: 4px; }
 .cell-head { display: flex; gap: 12px; align-items: flex-start; }
 .cell-crop { width: 144px; height: 144px; flex: none; border-radius: 6px; background: var(--specimen-bg); image-rendering: auto; }
@@ -661,12 +663,12 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 .rating-question { font-size: 18px; line-height: 1.3; }
 .verdict-2 { grid-template-columns: 1fr 1fr; }
 .verdict-2 .btn { min-height: 56px; font-size: 17px; }
-.reasons { border: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.reasons { border: none; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .reasons legend { margin-bottom: 4px; }
 .reason-btn { justify-content: space-between; font-size: 14px; }
 .reason-btn[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--sunken); font-weight: 700; }
 textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); resize: vertical; }
-.rating-nav { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.rating-nav { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--bg); display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .rating-nav .btn { min-height: 52px; }
 
 .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -765,6 +767,7 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); bord
   .brand span { display: none; }
   .step-text small { display: none; }
   .seg-main { grid-template-columns: 230px minmax(0, 1fr) 320px; }
+  .reason-btn, .rating-nav .btn { padding: 0 6px; white-space: normal; }
 }
 
 /* Layar pendek (laptop 768 px, layar sentuh kecil): rapatkan supaya Simpan
@@ -784,6 +787,8 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); bord
   .cell-crop { width: 104px; height: 104px; }
   .class-btn { min-height: 34px; }
   .inspector { gap: 8px; }
+  /* Ambil dan Simpan di atas; status fokus juga tampil di atas stream. */
+  #focusCard { order: 1; }
 }
 .review-progress { display: flex; flex-direction: column; gap: 6px; }
 .review-progress .focus-bar { margin: 0; }

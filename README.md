@@ -70,6 +70,19 @@ python app.py
 ```
 Lalu buka `http://127.0.0.1:5000` di browser.
 
+## Mode demo (presentasi tanpa mikroskop)
+
+```
+git pull
+bash run-demo.sh      # Jetson/Ubuntu (Windows: double-click run-demo.bat)
+```
+
+1. Kamera **Demo (gambar contoh)** sudah terpilih; klik **Hubungkan**. Stream memutar enam citra apusan di folder `contoh/`, berganti tiap 10 detik.
+2. Isi inisial (mis. `demo`), klik **Ambil citra**, pilih **Lokasi simpan**, lalu **Simpan**.
+3. **Kirim ke analisis** untuk menunjukkan alur analisis. Hasilnya masih **dummy (acak)**, bukan keluaran model.
+
+Kamera asli (mis. MiiCam) tetap bisa dipilih di dropdown. Karena citra contoh diam, kartu fokus menampilkan "Puncak fokus belum terkonfirmasi"; itu wajar. Lewat `run.sh`/`run.bat` biasa, kamera demo hanya muncul kalau tidak ada kamera lain yang terdeteksi.
+
 ## Alur pemakaian
 
 1. Colokkan kamera mikroskop USB, pastikan sudah terbaca sistem operasi (Windows: cek Device Manager. Ubuntu/Linux: cek `v4l2-ctl --list-devices` atau `ls /dev/video*`).

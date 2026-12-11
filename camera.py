@@ -9,6 +9,7 @@ import time
 import cv2
 import numpy as np
 
+import config
 from config import CAMERA_FROZEN_SECONDS, OPENCV_DISCONNECT_THRESHOLD
 from quality import compute_focus_score
 
@@ -106,6 +107,10 @@ class CameraManager:
         self._opencv_connected = False
         self._opencv_read_failures = 0
 
+        # State khusus backend demo (gambar contoh)
+        self._demo_frames = []
+        self._demo_start = 0.0
+
         # Deteksi stream beku (lihat is_frozen).
         self._frame_sig = None
         self._last_change_time = 0.0
@@ -118,6 +123,9 @@ class CameraManager:
         self._registry supaya open(index) tahu backend & device id yang tepat
         untuk index yang sama persis dengan yang ditampilkan di sini."""
         registry = []
+
+        if config.DEMO_ENABLED:
+            registry.append({"name": "Demo (gambar contoh)", "backend": "demo"})
 
         toupcam_sdk = _load_toupcam_sdk()
         if toupcam_sdk is not None:
@@ -153,6 +161,9 @@ class CameraManager:
                 registry.extend(self._probe_opencv_indices(max_index))
         else:
             registry.extend(self._probe_opencv_indices(max_index))
+
+        if not registry:
+            registry.append({"name": "Demo (gambar contoh)", "backend": "demo"})
 
         for i, entry in enumerate(registry):
             entry["index"] = i
@@ -191,6 +202,8 @@ class CameraManager:
 
             if entry is not None and entry["backend"] == "toupcam":
                 result = self._open_toupcam_locked(entry["toupcam_id"], width, height)
+            elif entry is not None and entry["backend"] == "demo":
+                result = self._open_demo_locked()
             else:
                 cv_index = entry["cv_index"] if entry is not None else index
                 result = self._open_opencv_locked(cv_index, width, height)
@@ -214,7 +227,23 @@ class CameraManager:
                 pass
             self._tc_handle = None
         self._tc_connected = False
+        self._demo_frames = []
         self.backend = None
+
+    def _open_demo_locked(self):
+        names = sorted(os.listdir(config.DEMO_DIR)) if os.path.isdir(config.DEMO_DIR) else []
+        # imdecode + fromfile: cv2.imread gagal untuk path non-ASCII di Windows.
+        frames = [cv2.imdecode(np.fromfile(os.path.join(config.DEMO_DIR, n), dtype=np.uint8), cv2.IMREAD_COLOR)
+                  for n in names if n.lower().endswith((".jpg", ".png"))]
+        frames = [f for f in frames if f is not None]
+        if not frames:
+            return {"ok": False, "message": "Gambar contoh tidak ditemukan di folder contoh/."}
+        self._demo_frames = frames
+        self._demo_start = time.monotonic()
+        self.last_frame = frames[0]
+        self.backend = "demo"
+        height, width = frames[0].shape[:2]
+        return {"ok": True, "width": width, "height": height}
 
     def _open_opencv_locked(self, cv_index, width, height):
         backend = cv2.CAP_DSHOW if os.name == "nt" else 0
@@ -351,6 +380,12 @@ class CameraManager:
                     return None
                 self._note_frame_locked(self.last_frame)
                 return self.last_frame
+            if self.backend == "demo":
+                # Tidak lewat _note_frame_locked: gambar diam bukan stream beku.
+                elapsed = time.monotonic() - self._demo_start
+                i = int(elapsed / config.DEMO_SECONDS_PER_IMAGE) % len(self._demo_frames)
+                self.last_frame = self._demo_frames[i]
+                return self.last_frame
             if self.cap is None or not self.cap.isOpened():
                 return None
             ok, frame = self.cap.read()
@@ -402,6 +437,8 @@ class CameraManager:
     def is_connected(self):
         if self.backend == "toupcam":
             return self._tc_handle is not None and self._tc_connected
+        if self.backend == "demo":
+            return True
         return self.cap is not None and self.cap.isOpened() and self._opencv_connected
 
     def open_settings_dialog(self):

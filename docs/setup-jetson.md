@@ -109,11 +109,10 @@ bash rbc-model-jetson/unduh.sh                     # ±1 GB ke rbc-model-jetson/
 
 ## 6. Uji model di Jetson
 
-Model dasar Cellpose-SAM (`cpsam`, ±1,2 GB, publik) diunduh otomatis oleh cellpose saat pertama kali, lalu dipangkas dan ditimpa bobot `cellpose_prune30.pth`.
+Tidak ada unduhan lagi: `cellpose_prune30.pth` sudah berisi semua bobot Cellpose (model dasar `cpsam` tidak diperlukan). Pakai `cellpose==4.2.1.1` persis.
 ```bash
 source ~/venv-model/bin/activate
 cd ~/rbc-model-jetson
-export CELLPOSE_LOCAL_MODELS_PATH=~/model/cellpose
 tegrastats --interval 1000 > ~/tegrastats.log &
 python uji_model.py --gambar ~/thalassemia-capture-app/contoh --keluar ~/hasil-uji.json
 kill %1

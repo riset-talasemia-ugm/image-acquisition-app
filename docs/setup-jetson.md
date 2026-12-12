@@ -84,7 +84,7 @@ source ~/venv-model/bin/activate
 PyTorch **tidak** dari PyPI biasa: pakai wheel NVIDIA / jetson-ai-lab yang cocok dengan versi JetPack dan CUDA dari langkah 0 (cari "PyTorch for Jetson" di forum/dokumentasi NVIDIA, atau indeks pip jetson-ai-lab untuk JetPack 6). torch dan torchvision harus berpasangan.
 ```bash
 pip install <torch-*.whl> <torchvision-*.whl>
-pip install cellpose==4.2.1.1 timm==1.0.31 pycocotools scikit-learn huggingface_hub opencv-python-headless
+pip install cellpose==4.2.1.1 timm==1.0.31 scipy opencv-python-headless
 ```
 
 **Cek:**
@@ -93,43 +93,38 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"   
 python -c "import cellpose, timm; print('ok')"
 ```
 - torch mengeluh soal numpy 2: `pip install "numpy<2"`.
-- Jangan memasang `requirements.txt` repo riset: isinya torch CPU x86 dan numpy 2.4 (butuh Python 3.11).
 - Kalau pip memasang ulang torch dari PyPI saat memasang cellpose (cek `torch.cuda.is_available()` jadi False), pasang ulang wheel NVIDIA lalu `pip install --no-deps cellpose==4.2.1.1`.
 
-## 5. Kode riset dan bobot model ringan
+## 5. Bobot dan kode model ringan
 
-Model yang diuji: **Cellpose-SAM dipangkas 30%** (segmentasi) + **ConvNeXt-atto** (warna dan bentuk), dari run 28 pasien `8dc0123` fold 0. Bobotnya di repo publik `rbc-model-jetson` (GitHub Release), tanpa token Hugging Face.
+Model yang diuji: **Cellpose-SAM dipangkas 30%** (segmentasi) + **ConvNeXt-atto** (warna dan bentuk), dari run 28 pasien `8dc0123` fold 0. Bobot dan kode inferensinya di repo publik `rbc-model-jetson`; tidak perlu login GitHub atau token Hugging Face.
 
 ```bash
 cd ~
 git clone https://github.com/riset-talasemia-ugm/rbc-model-jetson.git
 bash rbc-model-jetson/unduh.sh                     # ±1 GB ke rbc-model-jetson/bobot/, cek SHA256
-git clone https://github.com/riset-talasemia-ugm/sardjito-atribut-eksperimen.git   # kode praproses; repo privat
-git -C sardjito-atribut-eksperimen checkout 8dc0123
 ```
 
-**[pengguna]** repo `sardjito-atribut-eksperimen` privat: login GitHub dulu (`gh auth login`, atau token saat `git clone`).
-
-**Cek:** `unduh.sh` diakhiri dua baris `OK` (`cellpose_prune30.pth`, `convnext_atto_nokd.pth`).
+**Cek:** `unduh.sh` diakhiri `cellpose_prune30.pth: OK` dan `convnext_atto_nokd.pth: OK`.
 
 ## 6. Uji model di Jetson
 
 Model dasar Cellpose-SAM (`cpsam`, ±1,2 GB, publik) diunduh otomatis oleh cellpose saat pertama kali, lalu dipangkas dan ditimpa bobot `cellpose_prune30.pth`.
 ```bash
 source ~/venv-model/bin/activate
+cd ~/rbc-model-jetson
 export CELLPOSE_LOCAL_MODELS_PATH=~/model/cellpose
 tegrastats --interval 1000 > ~/tegrastats.log &
-python ~/rbc-model-jetson/uji_model.py --kode ~/sardjito-atribut-eksperimen \
-  --gambar ~/thalassemia-capture-app/contoh --keluar ~/hasil-uji.json
+python uji_model.py --gambar ~/thalassemia-capture-app/contoh --keluar ~/hasil-uji.json
 kill %1
 ```
 
-**Cek dan catat:** baris `GPU:` menyebut Orin (bukan `CPU`); detik per gambar (gambar pertama = pemanasan, tidak dihitung); jumlah sel per gambar masuk akal (puluhan sampai ratusan); memori GPU puncak dan RAM tertinggi di `~/tegrastats.log`.
+**Cek dan catat:** baris `GPU:` menyebut Orin (bukan `CPU`); detik per gambar (gambar pertama = pemanasan, tidak dihitung); jumlah sel per gambar (patokan laptop RTX 3050: 78, 71, 59 sel pada tiga gambar pertama `contoh/`; Jetson harus sama atau hampir sama); memori GPU puncak dan RAM tertinggi di `~/tegrastats.log`.
 
 Risiko yang belum diuji:
-- **Cellpose-SAM (ViT-L)**, walau dipangkas 30%, bagian terberat; bisa kehabisan memori di Orin Nano 8 GB. Tutup aplikasi dan browser selama uji. Kalau kehabisan memori, laporkan, jangan ubah kode riset.
+- **Cellpose-SAM (ViT-L)**, walau dipangkas 30%, bagian terberat; bisa kehabisan memori di Orin Nano 8 GB. Tutup aplikasi dan browser selama uji. Kalau kehabisan memori, laporkan, jangan ubah kode model.
 - Pasangan Cellpose prune30 + ConvNeXt-atto belum pernah dievaluasi akurasinya (keduanya dievaluasi terpisah). Uji ini mengukur kecepatan dan memastikan keluarannya masuk akal, bukan akurasi.
-- Ensemble 5 fold ConvNeXt-tiny dan Cellpose asli (model utama naskah) tidak dipakai di sini; ada di HF `kafkuy/sardjito-rbc-hasil` bila perlu dibandingkan.
+- Ensemble 5 fold ConvNeXt-tiny dan Cellpose asli (model utama naskah) tidak dipakai di sini.
 
 ## 7. Melaporkan hasil
 

@@ -743,12 +743,15 @@ def api_segmentation_model_status():
             "modelPath": model_path,
             "modelFileFound": True,
             "modelLoaded": state["loaded"],
+            "modelLoading": state["loading"],
             "lowConfidenceThreshold": config["lowConfidenceThreshold"],
             "outputType": "attributes",  # model asli selalu multi-label (ukuran, bentuk, warna)
             "message": (
                 "Model asli: Cellpose-SAM prune30 + ConvNeXt-atto (rbc-model-jetson). "
                 + (f"Sudah dimuat ({', '.join(filter(None, (state['gpu'], state.get('backend'))))})." if state["loaded"]
-                   else "Dimuat saat segmentasi pertama (±20-25 detik).")
+                   else "Sedang dimuat di latar belakang (±15-20 detik)." if state["loading"]
+                   else f"Gagal dimuat: {state['error']} Dicoba lagi saat segmentasi." if state["error"]
+                   else "Dimuat saat segmentasi pertama (±15-20 detik).")
             ),
         })
     model_file_found = bool(model_path) and os.path.isfile(model_path)

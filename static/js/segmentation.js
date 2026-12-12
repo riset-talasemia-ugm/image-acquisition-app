@@ -1379,8 +1379,11 @@ async function loadSegModelStatus() {
     segModelBanner.textContent = data.usingMock
       ? "Yang terpasang masih model uji: kelas sel diisi acak."
       : "";
-    statusModel.textContent = data.usingMock ? "Model uji, kelas acak" : "Model: " + (data.modelPath || "terpasang");
+    statusModel.textContent = data.usingMock ? "Model uji, kelas acak"
+      : data.modelLoading ? "Model: memuat..." : "Model: " + (data.modelPath || "terpasang");
     statusModel.classList.toggle("status-warn", !!data.usingMock);
+    // Model asli dimuat di latar saat aplikasi dibuka: perbarui status sampai selesai.
+    if (data.modelLoading) setTimeout(loadSegModelStatus, 3000);
     if (data.lowConfidenceThreshold) {
       segLowConfidenceThresholdInput.value = data.lowConfidenceThreshold;
       segLowConfidenceThreshold = data.lowConfidenceThreshold / 100;

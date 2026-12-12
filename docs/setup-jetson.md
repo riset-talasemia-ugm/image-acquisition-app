@@ -152,7 +152,7 @@ Folder model juga bisa diisi dari dialog pengaturan model di Analisis sel ("Fold
 
 **Cek:**
 - Dialog model dan bar status tidak lagi menyebut "model uji"; pesan status menyebut "Model asli: Cellpose-SAM prune30 + ConvNeXt-atto".
-- Jalankan segmentasi pada `contoh/contoh-01.jpg`: pertama ±20-25 s (memuat model), berikutnya ±5 s (PyTorch) atau ±3,3 s (TensorRT, langkah 6c). Patokan: 78, 71, 59 sel pada `contoh-01..03` (2026-12-12: sama, kelas tiap sel sama dengan keluaran model riset).
+- Model mulai dimuat di latar begitu aplikasi dibuka (status "Sedang dimuat di latar belakang", siap ±20 s sesudah `./run.sh`). Sesudah siap, segmentasi `contoh/contoh-01.jpg` ±5 s (PyTorch) atau ±3,3 s (TensorRT, langkah 6c), juga yang pertama. Patokan: 78, 71, 59 sel pada `contoh-01..03` (2026-12-12: sama, kelas tiap sel sama dengan keluaran model riset).
 - Gagal memuat (bobot hilang, Python salah, kehabisan memori) tampil sebagai galat, bukan hasil acak. Log proses model: `tmp/model-layanan.log`.
 - Laporan pasien memuat peringatan "Model analisis belum divalidasi klinis".
 

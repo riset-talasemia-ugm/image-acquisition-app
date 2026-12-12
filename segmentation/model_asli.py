@@ -54,6 +54,8 @@ class _Layanan:
         self.kunci = None  # (folder, python) proses yang sedang hidup
         self.info = None   # baris "siap" dari layanan
         self.antrian = None
+        self.memuat = False  # sedang dimuat oleh siapkan() di latar belakang
+        self.galat = None    # pesan gagal muat terakhir
 
     def _baca(self, proc, antrian):
         try:
@@ -108,12 +110,30 @@ class _Layanan:
             raise ModelError(siap.get("pesan") or "Model gagal dimuat.")
         self.info = siap
 
-    def proses(self, config, path):
+    def _pastikan(self, config):
+        """Di dalam lock: proses hidup untuk config ini (dimulai/diganti bila perlu)."""
         folder, python = _folder(config), _python(config)
-        with self.lock:
-            if self.proc is None or self.proc.poll() is not None or self.kunci != (folder, python):
-                self._hentikan()
+        if self.proc is None or self.proc.poll() is not None or self.kunci != (folder, python):
+            self._hentikan()
+            self.galat = None
+            try:
                 self._mulai(folder, python)
+            except ModelError as e:
+                self.galat = str(e)
+                raise
+
+    def siapkan(self, config):
+        """Muat model tanpa memproses gambar (dipanggil di latar belakang saat aplikasi mulai)."""
+        with self.lock:
+            self.memuat = True
+            try:
+                self._pastikan(config)
+            finally:
+                self.memuat = False
+
+    def proses(self, config, path):
+        with self.lock:
+            self._pastikan(config)
             try:
                 self.proc.stdin.write(json.dumps({"path": os.path.abspath(path)}) + "\n")
                 self.proc.stdin.flush()
@@ -130,6 +150,13 @@ class _Layanan:
             hidup = self.proc is not None and self.proc.poll() is None
             info = (self.info or {}) if hidup else {}
             return {"loaded": hidup, "gpu": info.get("gpu"), "backend": info.get("backend")}
+
+    def status_cepat(self):
+        """Tanpa menunggu lock (lock dipegang selama memuat); untuk tampilan status."""
+        hidup = self.proc is not None and self.proc.poll() is None and self.info is not None
+        info = (self.info or {}) if hidup else {}
+        return {"loaded": hidup, "loading": self.memuat, "error": self.galat,
+                "gpu": info.get("gpu"), "backend": info.get("backend")}
 
     def tutup(self):
         with self.lock:
@@ -193,4 +220,21 @@ def segmentasi(config, path):
 
 
 def status():
-    return _layanan.status()
+    return _layanan.status_cepat()
+
+
+def muat_di_latar(config):
+    """Mulai memuat model asli di thread latar (aplikasi baru dibuka): saat pengguna sampai di Analisis sel, model
+    biasanya sudah siap. Gagal muat tidak menghentikan aplikasi; pesannya muncul di status dan saat segmentasi."""
+    if not aktif(config):
+        return None
+
+    def kerja():
+        try:
+            _layanan.siapkan(config)
+        except ModelError:
+            pass  # disimpan di _layanan.galat; segmentasi berikutnya mencoba lagi
+
+    t = threading.Thread(target=kerja, name="muat-model", daemon=True)
+    t.start()
+    return t

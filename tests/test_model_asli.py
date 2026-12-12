@@ -128,6 +128,26 @@ class TestLayanan(unittest.TestCase):
         self.assertEqual(info["backend"], "Uji")
         self.assertTrue(model_asli.status()["loaded"])
 
+    def test_muat_di_latar(self):
+        t = model_asli.muat_di_latar(self.config)
+        t.join(10)
+        self.assertTrue(model_asli.status()["loaded"])
+        self.assertFalse(model_asli.status()["loading"])
+        model_asli.segmentasi(self.config, self.gambar)  # memakai proses yang sudah dimuat
+        self.assertEqual(self.jumlah_muat(), 1)
+        self.assertIsNone(model_asli.muat_di_latar({"modelPath": ""}))  # model uji: tidak ada yang dimuat
+
+    def test_muat_di_latar_gagal(self):
+        self.mode("gagal-muat")
+        model_asli.muat_di_latar(self.config).join(10)
+        st = model_asli.status()
+        self.assertFalse(st["loaded"])
+        self.assertIn("bobot hilang", st["error"])
+        client = flask_app.test_client()
+        with mock.patch("segmentation.routes._load_model_config", return_value=self.config):
+            msg = client.get("/api/segmentation/model-status").get_json()["message"]
+        self.assertIn("Gagal dimuat", msg)
+
     def test_gagal_muat(self):
         self.mode("gagal-muat")
         with self.assertRaisesRegex(model_asli.ModelError, "bobot hilang"):

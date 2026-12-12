@@ -46,4 +46,11 @@ def index():
 
 
 if __name__ == "__main__":
+    # Model asli (bila dikonfigurasi) mulai dimuat di latar begitu aplikasi dibuka, supaya tidak ada waktu tunggu
+    # saat segmentasi pertama. Dengan reloader debug, hanya proses anak (yang melayani) yang memuat.
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        from segmentation import model_asli
+        from segmentation.storage import _load_model_config
+
+        model_asli.muat_di_latar(_load_model_config())
     app.run(debug=True, threaded=True)

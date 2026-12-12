@@ -91,6 +91,21 @@ focusOverlayToggle.addEventListener("change", () => {
 });
 
 document.getElementById("btnTheme").addEventListener("click", toggleTheme);
+
+// Layar penuh (setara F11): bar tab/alamat hilang tanpa perlu mode kiosk atau keyboard.
+const btnFullscreen = document.getElementById("btnFullscreen");
+if (!document.fullscreenEnabled) btnFullscreen.classList.add("view-hidden");
+btnFullscreen.addEventListener("click", () => {
+  const req = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  req.catch(() => showToast("Browser menolak layar penuh."));
+});
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement;
+  btnFullscreen.setAttribute("aria-pressed", String(on));
+  btnFullscreen.setAttribute("aria-label", on ? "Keluar dari layar penuh" : "Layar penuh");
+  btnFullscreen.title = on ? "Keluar dari layar penuh" : "Layar penuh (sembunyikan bar browser)";
+  btnFullscreen.querySelector("use").setAttribute("href", on ? "#i-shrink" : "#i-expand");
+});
 document.getElementById("btnOpenSettings").addEventListener("click", () =>
   document.getElementById("settingsDialog").showModal()
 );

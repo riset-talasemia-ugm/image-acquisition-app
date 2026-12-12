@@ -52,6 +52,8 @@ python app.py
 ```
 Lalu buka `http://127.0.0.1:5000` di browser.
 
+Setup NVIDIA Jetson dari awal (aplikasi, layar sentuh 7/10 inci, monitor HDMI, uji model): [`docs/setup-jetson.md`](docs/setup-jetson.md).
+
 ### Ubuntu/Linux -- Otomatis (disarankan)
 
 ```
@@ -60,7 +62,7 @@ chmod +x run.sh   # cuma perlu sekali
 ```
 Skrip ini otomatis bikin venv, install/update dependency, jalankan server, dan buka browser ke `http://127.0.0.1:5000`. Tekan `Ctrl+C` di terminal buat menghentikan.
 
-Di layar sentuh Jetson pakai `KIOSK=1 ./run.sh` (atau `KIOSK=1 bash run-demo.sh`): Chromium dibuka layar penuh tanpa bar tab/alamat, keluar dengan Alt+F4. Tata letak disiapkan untuk 10 inci (1280x800) dan 7 inci (1024x600); di 7 inci tanpa layar penuh, layar Analisis sel terlalu sempit. Cek tata letak: `python scripts/layar-kecil/cek.py 1280x800 1024x600` (perlu playwright).
+Di layar sentuh Jetson, sentuh tombol **Layar penuh** (ikon sudut, di kanan atas sebelah tema) supaya bar tab/alamat hilang; sentuh lagi untuk keluar. Harus disentuh tiap kali aplikasi dibuka atau dimuat ulang. Alternatif yang langsung layar penuh: `KIOSK=1 ./run.sh` (atau `KIOSK=1 bash run-demo.sh`): Chromium dibuka layar penuh tanpa bar tab/alamat, keluar dengan Alt+F4. Tata letak disiapkan untuk 10 inci (1280x800) dan 7 inci (1024x600); di 7 inci tanpa layar penuh, layar Analisis sel terlalu sempit. Cek tata letak: `python scripts/layar-kecil/cek.py 1280x800 1024x600` (perlu playwright).
 
 ### Ubuntu/Linux -- Manual
 

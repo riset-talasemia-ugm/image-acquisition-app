@@ -23,7 +23,7 @@ Tata letak mengikuti lebar jendela browser, jadi tidak ada pengaturan di aplikas
 | <= 1100 px | layar 7 inci (1024x600) | kolom kiri Analisis sel menjadi panel buka-tutup ("Daftar dan jumlah sel"), tombol sekunder 36 px, petunjuk keyboard disembunyikan |
 | > 1100 px | layar 10 inci (1280x800), monitor HDMI | tiga kolom penuh |
 
-- Jalankan dengan `KIOSK=1 ./run.sh` supaya browser layar penuh. Di 7 inci tanpa kiosk, bar browser memakan ±90 px dan Analisis sel terlalu sempit.
+- Sentuh tombol **Layar penuh** di header (setara F11, sentuh lagi untuk keluar; lepas saat halaman dimuat ulang), atau jalankan dengan `KIOSK=1 ./run.sh` supaya browser langsung layar penuh (keluar hanya dengan Alt+F4). Di 7 inci tanpa kiosk, bar browser memakan ±90 px dan Analisis sel terlalu sempit.
 - **Pakai monitor HDMI sebagai layar utama, jangan mode cermin (mirror).** Mode cermin memaksa kedua layar ke resolusi yang sama (1024x600), jadi monitor besar tidak menambah ruang.
   ```
   xrandr                                            # lihat nama keluaran, mis. HDMI-0, DP-0, DSI-0

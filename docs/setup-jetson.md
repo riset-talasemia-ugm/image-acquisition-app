@@ -7,7 +7,7 @@ Ditulis 2026-12-12. Bisa diikuti manusia atau agen (Claude Code) di Jetson.
 - Jalankan langkah berurutan; tiap langkah punya **Cek**. Jangan lanjut kalau cek gagal, laporkan keluarannya.
 - Langkah bertanda **[pengguna]** butuh sudo, login, atau tindakan fisik (cabut-colok kamera, sentuh layar): minta pengguna menjalankannya (`! <perintah>` di Claude Code).
 - Jangan commit `model_config.json` lokal, data pasien, atau token.
-- Model asli **belum tersambung ke aplikasi**: analisis di aplikasi masih mock (acak). Langkah 4-6 hanya menguji model ringan di Jetson.
+- Tanpa langkah 6b, analisis di aplikasi memakai model uji (kelas acak). Langkah 4-6 menguji model ringan di Jetson, langkah 6b menyambungkannya ke aplikasi.
 
 ## 0. Cek sistem
 
@@ -65,14 +65,22 @@ xinput map-to-output "<nama perangkat sentuh>" DSI-0     # sentuhan hanya untuk 
 ```
 Jalankan aplikasi sesudah monitor tersambung; jendela layar penuh tidak pindah sendiri. Perintah `xrandr`/`xinput` hilang setelah restart. Detail: `docs/operasional.md` §1.1.
 
-**Cek [pengguna]:** di layar sentuh, buka Analisis sel, jalankan segmentasi (mock), sentuh jalur "Daftar dan jumlah sel", pilih kelas sel, tekan Benar/Salah. Catat tombol yang sulit disentuh. Ukuran 36 px bisa dinaikkan ke 40 px di blok `@media (max-width: 1100px)` `static/css/style.css`.
+**Cek [pengguna]:** di layar sentuh, buka Analisis sel, jalankan segmentasi, sentuh jalur "Daftar dan jumlah sel", pilih kelas sel, tekan Benar/Salah. Catat tombol yang sulit disentuh. Ukuran 36 px bisa dinaikkan ke 40 px di blok `@media (max-width: 1100px)` `static/css/style.css`.
 
 ## 3. Mode daya
 
-**[pengguna]** sebelum mengukur kecepatan model:
+**[pengguna]** sebelum mengukur kecepatan model. Nomor mode berbeda per papan dan versi JetPack: lihat dulu, jangan menebak.
 ```bash
-sudo nvpmodel -m 0 && sudo jetson_clocks
+grep POWER_MODEL /etc/nvpmodel.conf     # Orin Nano JetPack 6.2: 0=15W, 1=25W, 2=MAXN_SUPER, 3=7W
+nvpmodel -q                              # mode sekarang
+sudo nvpmodel -m 2 && sudo jetson_clocks # daya maksimal; pindah ke MAXN_SUPER bisa meminta reboot
 ```
+Di Orin Nano JetPack 6.2, `-m 0` justru 15W (lebih lambat dari bawaan 25W). Catat mode yang dipakai di laporan.
+
+**Throttling arus:** pesan "system throttled due to over current" berarti lonjakan arus sesaat melewati batas `VDD_IN` modul
+(INA3221, ±5 A pada 5 V di mode 25W) dan frekuensi diturunkan sebentar. Hitungannya ada di
+`/sys/class/hwmon/hwmon*/oc*_event_cnt` (cari hwmon bernama `soctherm_oc`); catat sebelum dan sesudah uji. Diukur 2026-12-12 di
+25W: `oc3` naik ±350 selama uji enam gambar, 0 saat diam; angka ±5 s per gambar sudah termasuk efek ini.
 
 ## 4. Lingkungan model (venv terpisah dari aplikasi)
 
@@ -121,9 +129,37 @@ kill %1
 **Cek dan catat:** baris `GPU:` menyebut Orin (bukan `CPU`); detik per gambar (gambar pertama = pemanasan, tidak dihitung); jumlah sel per gambar (patokan laptop RTX 3050: 78, 71, 59 sel pada tiga gambar pertama `contoh/`; Jetson harus sama atau hampir sama); memori GPU puncak dan RAM tertinggi di `~/tegrastats.log`.
 
 Risiko yang belum diuji:
-- **Cellpose-SAM (ViT-L)**, walau dipangkas 30%, bagian terberat; bisa kehabisan memori di Orin Nano 8 GB. Tutup aplikasi dan browser selama uji. Kalau kehabisan memori, laporkan, jangan ubah kode model.
+- **Cellpose-SAM (ViT-L)**, walau dipangkas 30%, bagian terberat; bisa kehabisan memori di Orin Nano 8 GB. Tutup aplikasi dan browser selama uji. Kalau kehabisan memori, laporkan, jangan ubah kode model. Hasil 2026-12-12 (25W): 5,3 s per gambar, memori GPU puncak 947 MB, jumlah sel sama dengan laptop; sekali `CUDA out of memory` saat desktop memakai ±3,9 GB (lolos saat diulang).
 - Pasangan Cellpose prune30 + ConvNeXt-atto belum pernah dievaluasi akurasinya (keduanya dievaluasi terpisah). Uji ini mengukur kecepatan dan memastikan keluarannya masuk akal, bukan akurasi.
 - Ensemble 5 fold ConvNeXt-tiny dan Cellpose asli (model utama naskah) tidak dipakai di sini.
+
+## 6b. Sambungkan model ke aplikasi
+
+Aplikasi tidak memasang torch: ia menjalankan `rbc-model-jetson/layanan.py` dengan Python `~/venv-model` sebagai proses
+terpisah, dimuat sekali saat segmentasi pertama. Isi `model_config.json` lokal (jangan di-commit):
+```bash
+cd ~/thalassemia-capture-app
+cat > model_config.json <<'JSON'
+{
+  "modelPath": "/home/jetson/rbc-model-jetson",
+  "pythonPath": "/home/jetson/venv-model/bin/python",
+  "outputType": "attributes"
+}
+JSON
+./run.sh
+```
+Folder model juga bisa diisi dari dialog pengaturan model di Analisis sel ("Folder model"); `pythonPath` tetap tersimpan.
+
+**Cek:**
+- Dialog model dan bar status tidak lagi menyebut "model uji"; pesan status menyebut "Model asli: Cellpose-SAM prune30 + ConvNeXt-atto".
+- Jalankan segmentasi pada `contoh/contoh-01.jpg`: pertama ±20 s (memuat model), berikutnya ±5 s. Patokan: 78, 71, 59 sel pada `contoh-01..03` (2026-12-12: sama, kelas tiap sel sama dengan keluaran model riset).
+- Gagal memuat (bobot hilang, Python salah, kehabisan memori) tampil sebagai galat, bukan hasil acak. Log proses model: `tmp/model-layanan.log`.
+- Laporan pasien memuat peringatan "Model analisis belum divalidasi klinis".
+
+Pemetaan ke aplikasi (`segmentation/model_asli.py`): mikrosit bila diameter < ambang `ukuran.json`, hipokrom bila p >= 0,5,
+bentuk = kelompok dengan p >= 0,5; kelas dari aturan `attributes.py` (sama dengan `kelas_16` model). Sel terpotong tepi
+gambar menjadi Uncategorised (tidak ikut hitungan skrining). Makrosit tidak diprediksi model.
+Ambang mikrosit (±256 px) dikalibrasi pada citra Sardjito; untuk kamera dan perbesaran lain ambang ini belum diperiksa.
 
 ## 7. Melaporkan hasil
 

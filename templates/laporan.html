@@ -61,6 +61,8 @@
 
       {% if model_mock %}
       <div class="warn"><strong>Model analisis belum asli (model uji).</strong> Kelas sel diisi acak untuk uji alur; laporan ini tidak boleh dipakai untuk keputusan klinis.</div>
+      {% else %}
+      <div class="warn"><strong>Model analisis belum divalidasi klinis.</strong> Pasangan Cellpose-SAM prune30 + ConvNeXt-atto belum dievaluasi akurasinya; hasil hanya bermakna sesudah review dokter.</div>
       {% endif %}
 
       <h2>1. Pasien dan pemeriksaan</h2>

@@ -21,6 +21,7 @@ from config import (
 )
 from csvlog import _ensure_log_columns, segmentation_log_lock
 from segmentation import segmentation_bp
+from segmentation import model_asli
 from segmentation.mock_model import generate_mock_instance_segmentation
 from attributes import BENTUK, UKURAN, WARNA, clean, derived_class_index
 from rating import rating_summary
@@ -141,6 +142,26 @@ def api_segmentation_run():
     frame = cv2.imread(path)
     if frame is None:
         return jsonify({"ok": False, "message": "Gagal membaca gambar sumber."}), 400
+
+    config = _load_model_config()
+    if model_asli.aktif(config):
+        try:
+            detections, info = model_asli.segmentasi(config, path)
+        except model_asli.ModelError as e:
+            return jsonify({"ok": False, "message": f"Model gagal: {e}"}), 500
+        class_counts = {label: 0 for label in RBC_CLASS_LABELS}
+        for d in detections:
+            class_counts[d["classLabel"]] += 1
+        height, width = frame.shape[:2]
+        return jsonify({
+            "ok": True,
+            "mock": False,
+            "message": f"Segmentasi model selesai dalam {info['seconds']} detik ({info['gpu']}).",
+            "imageWidth": width,
+            "imageHeight": height,
+            "detections": detections,
+            "classCounts": class_counts,
+        })
 
     # Simulasi waktu proses model beneran, biar indikator progres di UI ada
     # gunanya buat dites -- kecilkan/hapus begitu inference asli dipasang.
@@ -469,6 +490,8 @@ def api_segmentation_batch_run():
     if not files:
         return jsonify({"ok": False, "message": "Tidak ada file gambar di folder ini."}), 400
 
+    model_config = _load_model_config()
+    use_model = model_asli.aktif(model_config)
     grand_total_counts = {label: 0 for label in RBC_CLASS_LABELS}
     per_image_results = []
     already_processed = set()
@@ -509,11 +532,17 @@ def api_segmentation_batch_run():
                 per_image_results.append({"filename": fname, "ok": False, "message": "Gagal dibaca."})
                 continue
 
-            # Delay simulasi diperkecil dibanding mode satu-gambar, biar
-            # batch banyak file nggak kelamaan -- hapus kalau model beneran
-            # sudah dipasang (delay ini murni buat placeholder).
-            time.sleep(0.3)
-            detections = generate_mock_instance_segmentation(frame, _load_model_config().get("outputType", "single"))
+            if use_model:
+                try:
+                    detections, _ = model_asli.segmentasi(model_config, fpath)
+                except model_asli.ModelError as e:
+                    per_image_results.append({"filename": fname, "ok": False, "message": f"Model gagal: {e}"})
+                    continue
+            else:
+                # Delay simulasi diperkecil dibanding mode satu-gambar, biar
+                # batch banyak file nggak kelamaan (delay ini murni buat placeholder).
+                time.sleep(0.3)
+                detections = generate_mock_instance_segmentation(frame, model_config.get("outputType", "single"))
 
             base_name = os.path.splitext(fname)[0]
             timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -573,9 +602,25 @@ def api_segmentation_batch_run():
     total_unworthy = sum(1 for r in per_image_results if r.get("unworthy"))
     total_skipped = sum(1 for r in per_image_results if r.get("skipped")) - total_unworthy
     total_processed = sum(1 for r in per_image_results if r["ok"] and not r.get("skipped"))
+    total_failed = sum(1 for r in per_image_results if not r["ok"])
+    if use_model:
+        message = (
+            f"Batch selesai dengan model: {total_processed} gambar diproses"
+            + (f", {total_skipped} dilewati (sudah ada)" if total_skipped else "")
+            + (f", {total_unworthy} dilewati (tidak layak)" if total_unworthy else "")
+            + (f", {total_failed} gagal" if total_failed else "")
+            + ". Hasil belum direview dokter."
+        )
+    else:
+        message = (
+            f"Batch selesai dengan model uji (kelas acak): {total_processed} gambar diproses"
+            + (f", {total_skipped} dilewati (sudah ada)" if total_skipped else "")
+            + (f", {total_unworthy} dilewati (tidak layak)" if total_unworthy else "")
+            + ". Model asli belum dilatih."
+        )
     return jsonify({
         "ok": True,
-        "mock": True,
+        "mock": not use_model,
         "folder": folder,
         "totalImages": len(files),
         "totalImagesOk": sum(1 for r in per_image_results if r["ok"]),
@@ -583,12 +628,7 @@ def api_segmentation_batch_run():
         "totalUnworthy": total_unworthy,
         "grandTotalCounts": grand_total_counts,
         "perImage": per_image_results,
-        "message": (
-            f"Batch selesai dengan model uji (kelas acak): {total_processed} gambar diproses"
-            + (f", {total_skipped} dilewati (sudah ada)" if total_skipped else "")
-            + (f", {total_unworthy} dilewati (tidak layak)" if total_unworthy else "")
-            + ". Model asli belum dilatih."
-        ),
+        "message": message,
     })
 
 
@@ -694,6 +734,22 @@ def api_segmentation_patient_summary():
 def api_segmentation_model_status():
     config = _load_model_config()
     model_path = (config.get("modelPath") or "").strip()
+    if model_asli.aktif(config):
+        state = model_asli.status()
+        return jsonify({
+            "ok": True,
+            "usingMock": False,
+            "modelPath": model_path,
+            "modelFileFound": True,
+            "modelLoaded": state["loaded"],
+            "lowConfidenceThreshold": config["lowConfidenceThreshold"],
+            "outputType": "attributes",  # model asli selalu multi-label (ukuran, bentuk, warna)
+            "message": (
+                "Model asli: Cellpose-SAM prune30 + ConvNeXt-atto (rbc-model-jetson). "
+                + (f"Sudah dimuat ({state['gpu']})." if state["loaded"]
+                   else "Dimuat saat segmentasi pertama (±15 detik).")
+            ),
+        })
     model_file_found = bool(model_path) and os.path.isfile(model_path)
     if model_path:
         detail = (
@@ -727,10 +783,12 @@ def api_segmentation_model_config():
     # (ukuran, bentuk, warna + kelas turunan). Untuk model asli nanti diambil
     # dari metadata model; selama mock, menentukan apa yang dikeluarkan mock.
     output_type = data.get("outputType") if data.get("outputType") in ("single", "attributes") else "single"
+    # Kunci lain di file (mis. pythonPath untuk model asli) dipertahankan.
+    stored = {k: v for k, v in _load_model_config().items() if k not in ("modelPath", "lowConfidenceThreshold", "outputType")}
     try:
         with open(MODEL_CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(
-                {"modelPath": model_path, "lowConfidenceThreshold": threshold, "outputType": output_type},
+                {"modelPath": model_path, "lowConfidenceThreshold": threshold, "outputType": output_type, **stored},
                 f, ensure_ascii=False, indent=2,
             )
     except OSError as e:

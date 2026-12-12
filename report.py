@@ -19,6 +19,7 @@ from flask import Blueprint, render_template, request
 from config import APP_VERSION, LOG_FILENAME, RBC_CLASS_LABELS, SCREENING_MIN_RBC
 from attributes import BENTUK
 from segmentation.compare import attribute_stats, cell_attributes, corrected_parts, pct
+from segmentation import model_asli
 from segmentation.storage import _latest_segmentation_rows, _load_model_config, active_detections
 from utils import safe_slug
 
@@ -123,6 +124,6 @@ def laporan():
         date=now.strftime("%d-%m-%Y"),
         number=f"{safe_slug(patient).upper()}-{now.strftime('%Y%m%d')}",
         version=APP_VERSION,
-        model_mock=True,  # model asli belum terpasang (lihat /api/segmentation/model-status)
+        model_mock=not model_asli.aktif(config),  # lihat /api/segmentation/model-status
         model_path=config.get("modelPath") or "",
     )

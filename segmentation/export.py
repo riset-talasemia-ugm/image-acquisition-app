@@ -9,7 +9,7 @@ from flask import jsonify, request
 
 from attributes import BENTUK
 from config import RBC_CLASS_LABELS
-from segmentation import segmentation_bp
+from segmentation import model_asli, segmentation_bp
 from segmentation.compare import (
     DELETED, agreement_pairs, attribute_stats, cell_attributes, cohen_kappa, comparison_cells,
     corrected_parts, fmt_attrs, load_details, pct, rbc_count,
@@ -353,13 +353,16 @@ def api_segmentation_export_coco():
     if not images:
         return jsonify({"ok": False, "message": "Tidak ada gambar yang berhasil dibaca untuk diekspor."}), 400
 
-    model_path = (_load_model_config().get("modelPath") or "").strip()
+    model_config = _load_model_config()
+    model_path = (model_config.get("modelPath") or "").strip()
     coco = {
         "info": {
             "description": (
                 "Dataset diekspor dari Thalassemia Capture App. "
                 + (
-                    f'Dihasilkan model mock (belum ada inference asli; modelPath tersimpan: "{model_path}").'
+                    f'Model: Cellpose-SAM prune30 + ConvNeXt-atto (rbc-model-jetson, "{model_path}").'
+                    if model_asli.aktif(model_config)
+                    else f'Dihasilkan model mock (belum ada inference asli; modelPath tersimpan: "{model_path}").'
                     if not model_path
                     else f'modelPath tersimpan: "{model_path}" -- cek apakah inference asli sudah terpasang.'
                 )

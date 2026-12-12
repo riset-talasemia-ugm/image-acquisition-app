@@ -598,6 +598,7 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
   gap: 12px;
 }
 .side-left { overflow: hidden; }
+.side-rail { display: none; }
 
 .seg-result-list-row { cursor: pointer; min-height: 44px; }
 .seg-result-list-row:hover { background: var(--sunken); }
@@ -639,7 +640,7 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 .attr-group .group-label { flex-basis: 100%; }
 .attr-btn { min-height: 36px; padding: 0 12px; font-size: 13px; }
 .attr-btn[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--sunken); }
-.class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.class-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .class-btn {
   display: flex;
   align-items: center;
@@ -825,3 +826,50 @@ textarea { font: inherit; padding: 8px 12px; border: 1px solid var(--line); bord
 }
 .review-progress { display: flex; flex-direction: column; gap: 8px; }
 .review-progress .focus-bar { margin: 0; }
+
+/* Layar sentuh 7 inci (1024x600, layar penuh). Kolom samping disempitkan supaya
+   citra tetap besar; teks bantu dan path disembunyikan supaya toolbar satu baris. */
+@media (max-width: 1100px) {
+  .capture-main { grid-template-columns: minmax(0, 1fr) 272px; }
+  .toolbar select { max-width: 104px; }
+  .toolbar .group-label.keep { display: none; }
+  .focus-hint { display: none; }
+  .focus-map { flex-basis: 80px; height: 60px; }
+  .focus-status { font-size: 15px; }
+  #segImagePath { display: none; }
+  /* Kolom kiri Analisis jadi panel buka-tutup di atas citra (dokter juga meninjau di 7 inci). */
+  .seg-main { position: relative; grid-template-columns: 40px minmax(0, 1fr) 260px; }
+  .side-rail { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 8px 0; background: var(--panel); }
+  .side-rail span { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .side-rail[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .seg-main .side-left { display: none; }
+  .seg-main.left-open .side-left {
+    display: flex; position: absolute; z-index: 5; top: 0; bottom: 0; left: 48px; width: 280px;
+    padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .seg-main.left-open .side-left .card-fill:first-child { flex: 2; }
+  /* Layar sentuh: petunjuk tombol keyboard memakan tempat tanpa guna. */
+  kbd { display: none; }
+  /* Tombol sekunder 36 px (±5,5 mm di panel 7 inci). Aksi utama (Ambil, Simpan,
+     Benar/Salah, tombol kelas) tetap besar karena paling sering disentuh. */
+  .btn:not(.btn-hero), .seg-image-tab, input[type="text"], input[type="search"], input[type="number"], select, .switch-label { min-height: 36px; }
+  .btn:not(.btn-hero), .seg-image-tab { padding: 0 8px; font-size: 13px; }
+  .btn-square, .toolbar .btn-square { width: 36px; min-width: 36px; padding: 0; }
+  .switch-label { font-size: 13px; gap: 4px; }
+  .verdict .btn { min-height: 44px; font-size: 15px; }
+  #btnSave, #btnSendToSegmentation { min-height: 44px; font-size: 15px; }
+  /* Status model uji tetap terlihat di bar status bawah. */
+  .model-note { padding: 4px 12px; font-size: 13px; }
+  #segModelBanner { display: none; }
+  .session-bar { gap: 4px 6px; }
+  .session-bar .btn { padding: 0 6px; font-size: 13px; }
+  .session-bar .group + .group { padding-left: 6px; }
+  #captureView .session-bar .path-text { max-width: 150px; }
+  .toolbar { gap: 4px; padding: 4px; }
+  .toolbar .group + .group { padding-left: 4px; }
+  .toolbar .zoom-label { min-width: 36px; font-size: 13px; }
+  .toolbar .group { gap: 2px; }
+  .verdict { gap: 4px; }
+  .verdict .btn { padding: 0 8px; }
+  .inspector .seg-image-tab { font-size: 13px; padding: 0 6px; }
+}

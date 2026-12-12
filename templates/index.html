@@ -232,7 +232,11 @@
         </section>
 
         <main class="seg-main">
-          <aside class="side side-left" aria-label="Antrean dan ringkasan">
+          <!-- Hanya tampil di layar sempit (7 inci): kolom kiri jadi panel buka-tutup. -->
+          <button id="btnSideLeft" type="button" class="btn side-rail" aria-expanded="false" aria-controls="segSideLeft" title="Hasil di folder dan jumlah per kelas">
+            <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Daftar dan jumlah sel</span>
+          </button>
+          <aside id="segSideLeft" class="side side-left" aria-label="Antrean dan ringkasan">
             <section class="card card-fill">
               <div class="card-head">
                 <h2>Hasil di folder</h2>

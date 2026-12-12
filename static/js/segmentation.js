@@ -32,6 +32,18 @@ const segPatientSummaryBody = document.getElementById("segPatientSummaryBody");
 const btnSegBatchRun = document.getElementById("btnSegBatchRun");
 const btnSegListResults = document.getElementById("btnSegListResults");
 const segResultsListBody = document.getElementById("segResultsListBody");
+
+// Layar 7 inci: kolom kiri (daftar hasil, jumlah per kelas) dibuka-tutup lewat jalur di kiri.
+const btnSideLeft = document.getElementById("btnSideLeft");
+function setSideLeftOpen(open) {
+  btnSideLeft.closest(".seg-main").classList.toggle("left-open", open);
+  btnSideLeft.setAttribute("aria-expanded", String(open));
+}
+btnSideLeft.addEventListener("click", () => setSideLeftOpen(btnSideLeft.getAttribute("aria-expanded") !== "true"));
+// Memilih hasil menutup panel supaya citra langsung terlihat penuh.
+segResultsListBody.addEventListener("click", (e) => {
+  if (e.target.closest(".seg-result-list-row")) setSideLeftOpen(false);
+});
 const segResultsFilter = document.getElementById("segResultsFilter");
 const btnSegExportReport = document.getElementById("btnSegExportReport");
 const segCocoOnlyReviewedCheckbox = document.getElementById("segCocoOnlyReviewedCheckbox");

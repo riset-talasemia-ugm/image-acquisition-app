@@ -8,11 +8,34 @@ Status: **kerangka, isi menunggu diskusi** (dicatat 2026-11-23). Dokumen ini men
 |---|---|
 | Komputer | NVIDIA Jetson Orin Nano, JetPack [ISI: versi] |
 | Penyimpanan | [ISI: microSD/NVMe, kapasitas] |
-| Layar | Layar sentuh [ISI: ukuran] atau monitor HDMI |
+| Layar | Layar sentuh 7 atau 10 inci, bisa ditambah monitor HDMI (lihat 1.1). [ISI: merek, resolusi dari `xrandr`] |
 | Mikroskop | Mikroskop cahaya [ISI: merek/objektif] |
 | Kamera | [ISI: mis. MiiCam MC500], driver: SDK ToupCam (`vendor/toupcam/arm64/`) |
 | Daya | [ISI: UPS/power bank, perilaku saat listrik padam] |
 | Aplikasi | Versi terpasang dicatat di bar status. Jalankan dengan `run.sh` |
+
+### 1.1 Layar sentuh dan monitor HDMI
+
+Tata letak mengikuti lebar jendela browser, jadi tidak ada pengaturan di aplikasi:
+
+| Lebar jendela | Contoh | Tata letak |
+|---|---|---|
+| <= 1100 px | layar 7 inci (1024x600) | kolom kiri Analisis sel menjadi panel buka-tutup ("Daftar dan jumlah sel"), tombol sekunder 36 px, petunjuk keyboard disembunyikan |
+| > 1100 px | layar 10 inci (1280x800), monitor HDMI | tiga kolom penuh |
+
+- Jalankan dengan `KIOSK=1 ./run.sh` supaya browser layar penuh. Di 7 inci tanpa kiosk, bar browser memakan ±90 px dan Analisis sel terlalu sempit.
+- **Pakai monitor HDMI sebagai layar utama, jangan mode cermin (mirror).** Mode cermin memaksa kedua layar ke resolusi yang sama (1024x600), jadi monitor besar tidak menambah ruang.
+  ```
+  xrandr                                            # lihat nama keluaran, mis. HDMI-0, DP-0, DSI-0
+  xrandr --output HDMI-0 --auto --primary --right-of DSI-0   # HDMI jadi layar utama, layar sentuh tetap menyala
+  ```
+  Jalankan `KIOSK=1 ./run.sh` sesudah monitor tersambung. Jendela kiosk terbuka di layar utama dan tidak pindah sendiri bila monitor dicabut; tutup (Alt+F4) dan jalankan lagi.
+- Bila layar sentuh dan monitor menyala bersamaan, sentuhan bisa terpetakan ke seluruh area dua layar. Kunci ke layar sentuh:
+  ```
+  xinput list                                       # cari nama perangkat sentuh
+  xinput map-to-output "<nama perangkat sentuh>" DSI-0
+  ```
+- Nama keluaran di atas hanya contoh; [ISI: nama keluaran dan perangkat sentuh di unit yang dipakai]. Perintah `xrandr`/`xinput` tidak permanen; [ISI: simpan di autostart sesi bila dipakai rutin].
 
 ## 2. Instalasi dan serah terima
 

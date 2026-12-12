@@ -61,7 +61,20 @@ fi
 
 # Buka browser otomatis setelah server sempat start (jalan di background,
 # tidak menghalangi server utama).
-( sleep 2 && (xdg-open "http://127.0.0.1:5000" >/dev/null 2>&1 || true) ) &
+# KIOSK=1 ./run.sh: layar penuh tanpa bar browser (perlu di layar sentuh 7 inci;
+# keluar dengan Alt+F4).
+BROWSER_KIOSK=""
+if [ -n "$KIOSK" ]; then
+    for b in chromium-browser chromium google-chrome; do
+        command -v "$b" &> /dev/null && BROWSER_KIOSK="$b" && break
+    done
+    [ -z "$BROWSER_KIOSK" ] && echo "KIOSK=1: Chromium tidak ditemukan, membuka browser biasa."
+fi
+if [ -n "$BROWSER_KIOSK" ]; then
+    ( sleep 2 && "$BROWSER_KIOSK" --kiosk "http://127.0.0.1:5000" >/dev/null 2>&1 ) &
+else
+    ( sleep 2 && (xdg-open "http://127.0.0.1:5000" >/dev/null 2>&1 || true) ) &
+fi
 
 echo ""
 echo "Menjalankan server di http://127.0.0.1:5000"

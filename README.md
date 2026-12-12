@@ -60,6 +60,8 @@ chmod +x run.sh   # cuma perlu sekali
 ```
 Skrip ini otomatis bikin venv, install/update dependency, jalankan server, dan buka browser ke `http://127.0.0.1:5000`. Tekan `Ctrl+C` di terminal buat menghentikan.
 
+Di layar sentuh Jetson pakai `KIOSK=1 ./run.sh` (atau `KIOSK=1 bash run-demo.sh`): Chromium dibuka layar penuh tanpa bar tab/alamat, keluar dengan Alt+F4. Tata letak disiapkan untuk 10 inci (1280x800) dan 7 inci (1024x600); di 7 inci tanpa layar penuh, layar Analisis sel terlalu sempit. Cek tata letak: `python scripts/layar-kecil/cek.py 1280x800 1024x600` (perlu playwright).
+
 ### Ubuntu/Linux -- Manual
 
 ```

@@ -47,7 +47,7 @@ LAYANAN_TIRUAN = textwrap.dedent('''
         print(json.dumps({"ok": False, "siap": False, "pesan": "bobot hilang"}), flush=True); sys.exit(1)
     with open("JUMLAH-MUAT", "a") as f:
         f.write("x")
-    print(json.dumps({"ok": True, "siap": True, "gpu": "Tiruan", "detikMuat": 0}), flush=True)
+    print(json.dumps({"ok": True, "siap": True, "gpu": "Tiruan", "backend": "Uji", "detikMuat": 0}), flush=True)
     for baris in sys.stdin:
         if mode == "mati":
             sys.exit(3)
@@ -125,6 +125,7 @@ class TestLayanan(unittest.TestCase):
         self.assertEqual(self.jumlah_muat(), 1)
         self.assertEqual(dets[0]["classLabel"], "Hypochromia")
         self.assertEqual(info["gpu"], "Tiruan")
+        self.assertEqual(info["backend"], "Uji")
         self.assertTrue(model_asli.status()["loaded"])
 
     def test_gagal_muat(self):
@@ -157,6 +158,8 @@ class TestLayanan(unittest.TestCase):
         self.assertFalse(status["usingMock"])
         self.assertTrue(status["modelLoaded"])
         self.assertEqual(status["outputType"], "attributes")
+        self.assertIn("Tiruan, Uji", status["message"])
+        self.assertIn("Tiruan, Uji", res["message"])
 
     def test_route_run_gagal_bukan_mock(self):
         self.mode("gagal-muat")

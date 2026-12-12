@@ -156,7 +156,8 @@ def api_segmentation_run():
         return jsonify({
             "ok": True,
             "mock": False,
-            "message": f"Segmentasi model selesai dalam {info['seconds']} detik ({info['gpu']}).",
+            "message": f"Segmentasi model selesai dalam {info['seconds']} detik "
+                       f"({', '.join(filter(None, (info['gpu'], info.get('backend'))))}).",
             "imageWidth": width,
             "imageHeight": height,
             "detections": detections,
@@ -746,8 +747,8 @@ def api_segmentation_model_status():
             "outputType": "attributes",  # model asli selalu multi-label (ukuran, bentuk, warna)
             "message": (
                 "Model asli: Cellpose-SAM prune30 + ConvNeXt-atto (rbc-model-jetson). "
-                + (f"Sudah dimuat ({state['gpu']})." if state["loaded"]
-                   else "Dimuat saat segmentasi pertama (±15 detik).")
+                + (f"Sudah dimuat ({', '.join(filter(None, (state['gpu'], state.get('backend'))))})." if state["loaded"]
+                   else "Dimuat saat segmentasi pertama (±20-25 detik).")
             ),
         })
     model_file_found = bool(model_path) and os.path.isfile(model_path)

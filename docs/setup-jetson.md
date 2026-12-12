@@ -152,7 +152,7 @@ Folder model juga bisa diisi dari dialog pengaturan model di Analisis sel ("Fold
 
 **Cek:**
 - Dialog model dan bar status tidak lagi menyebut "model uji"; pesan status menyebut "Model asli: Cellpose-SAM prune30 + ConvNeXt-atto".
-- Jalankan segmentasi pada `contoh/contoh-01.jpg`: pertama ±20 s (memuat model), berikutnya ±5 s. Patokan: 78, 71, 59 sel pada `contoh-01..03` (2026-12-12: sama, kelas tiap sel sama dengan keluaran model riset).
+- Jalankan segmentasi pada `contoh/contoh-01.jpg`: pertama ±20-25 s (memuat model), berikutnya ±5 s (PyTorch) atau ±3,3 s (TensorRT, langkah 6c). Patokan: 78, 71, 59 sel pada `contoh-01..03` (2026-12-12: sama, kelas tiap sel sama dengan keluaran model riset).
 - Gagal memuat (bobot hilang, Python salah, kehabisan memori) tampil sebagai galat, bukan hasil acak. Log proses model: `tmp/model-layanan.log`.
 - Laporan pasien memuat peringatan "Model analisis belum divalidasi klinis".
 
@@ -160,6 +160,22 @@ Pemetaan ke aplikasi (`segmentation/model_asli.py`): mikrosit bila diameter < am
 bentuk = kelompok dengan p >= 0,5; kelas dari aturan `attributes.py` (sama dengan `kelas_16` model). Sel terpotong tepi
 gambar menjadi Uncategorised (tidak ikut hitungan skrining). Makrosit tidak diprediksi model.
 Ambang mikrosit (±256 px) dikalibrasi pada citra Sardjito; untuk kamera dan perbesaran lain ambang ini belum diperiksa.
+
+## 6c. TensorRT fp16 (opsional, ±40% lebih cepat)
+
+Tutup aplikasi dan browser (perlu ±4 GB RAM bebas), lalu:
+```bash
+source ~/venv-model/bin/activate
+cd ~/rbc-model-jetson
+bash trt/bangun_engine.sh       # ±3 menit; engine khusus perangkat ini, tidak di-commit
+python trt/cek_trt.py --gambar ~/thalassemia-capture-app/contoh --acuan trt/acuan_fp32.json --buat-acuan --fp32
+python trt/cek_trt.py --gambar ~/thalassemia-capture-app/contoh --acuan trt/acuan_fp32.json --engine trt/cellpose_prune30_fp16.engine
+```
+**Cek:** baris `TOTAL` jumlah sel sama, kelas sama >= 99%, IoU median >= 0,99 (2026-12-12, 25W: 462 vs 462 sel, 99,8%,
+1,000; 3,1 s per gambar vs 5,5 s). Jalankan ulang aplikasi: pesan status model menyebut "TensorRT fp16".
+Bangun ulang sesudah memperbarui JetPack/TensorRT. Detail: `rbc-model-jetson/trt/README.md`.
+
+Patokan jumlah sel: PyTorch bfloat16 (bawaan, juga di laptop) 78, 71, 59; fp32 dan TensorRT 78, 72, 59 pada `contoh-01..03`.
 
 ## 7. Melaporkan hasil
 

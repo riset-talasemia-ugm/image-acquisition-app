@@ -128,7 +128,8 @@ class _Layanan:
     def status(self):
         with self.lock:
             hidup = self.proc is not None and self.proc.poll() is None
-            return {"loaded": hidup, "gpu": (self.info or {}).get("gpu") if hidup else None}
+            info = (self.info or {}) if hidup else {}
+            return {"loaded": hidup, "gpu": info.get("gpu"), "backend": info.get("backend")}
 
     def tutup(self):
         with self.lock:
@@ -187,7 +188,8 @@ def ke_deteksi(hasil):
 def segmentasi(config, path):
     """-> (detections, info) untuk satu gambar. ModelError bila model tidak bisa dimuat atau gagal."""
     hasil = _layanan.proses(config, path)
-    return ke_deteksi(hasil), {"seconds": hasil.get("detik"), "gpu": (_layanan.info or {}).get("gpu")}
+    info = _layanan.info or {}
+    return ke_deteksi(hasil), {"seconds": hasil.get("detik"), "gpu": info.get("gpu"), "backend": info.get("backend")}
 
 
 def status():

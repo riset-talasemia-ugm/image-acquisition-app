@@ -7,7 +7,7 @@ Ditulis 2026-12-12. Bisa diikuti manusia atau agen (Claude Code) di Jetson.
 - Jalankan langkah berurutan; tiap langkah punya **Cek**. Jangan lanjut kalau cek gagal, laporkan keluarannya.
 - Langkah bertanda **[pengguna]** butuh sudo, login, atau tindakan fisik (cabut-colok kamera, sentuh layar): minta pengguna menjalankannya (`! <perintah>` di Claude Code).
 - Jangan commit `model_config.json` lokal, data pasien, atau token.
-- Model asli **belum tersambung ke aplikasi**: analisis di aplikasi masih mock (acak). Langkah 4-6 hanya menguji model riset di Jetson.
+- Model asli **belum tersambung ke aplikasi**: analisis di aplikasi masih mock (acak). Langkah 4-6 hanya menguji model ringan di Jetson.
 
 ## 0. Cek sistem
 
@@ -84,7 +84,7 @@ source ~/venv-model/bin/activate
 PyTorch **tidak** dari PyPI biasa: pakai wheel NVIDIA / jetson-ai-lab yang cocok dengan versi JetPack dan CUDA dari langkah 0 (cari "PyTorch for Jetson" di forum/dokumentasi NVIDIA, atau indeks pip jetson-ai-lab untuk JetPack 6). torch dan torchvision harus berpasangan.
 ```bash
 pip install <torch-*.whl> <torchvision-*.whl>
-pip install cellpose==4.2.1.1 timm==1.0.31 pycocotools huggingface_hub opencv-python-headless
+pip install cellpose==4.2.1.1 timm==1.0.31 pycocotools scikit-learn huggingface_hub opencv-python-headless
 ```
 
 **Cek:**
@@ -96,50 +96,40 @@ python -c "import cellpose, timm; print('ok')"
 - Jangan memasang `requirements.txt` repo riset: isinya torch CPU x86 dan numpy 2.4 (butuh Python 3.11).
 - Kalau pip memasang ulang torch dari PyPI saat memasang cellpose (cek `torch.cuda.is_available()` jadi False), pasang ulang wheel NVIDIA lalu `pip install --no-deps cellpose==4.2.1.1`.
 
-## 5. Kode riset dan bobot
+## 5. Kode riset dan bobot model ringan
+
+Model yang diuji: **Cellpose-SAM dipangkas 30%** (segmentasi) + **ConvNeXt-atto** (warna dan bentuk), dari run 28 pasien `8dc0123` fold 0. Bobotnya di repo publik `rbc-model-jetson` (GitHub Release), tanpa token Hugging Face.
 
 ```bash
 cd ~
-git clone https://github.com/riset-talasemia-ugm/sardjito-atribut-eksperimen.git   # repo privat: perlu akses GitHub
-cd sardjito-atribut-eksperimen && git checkout 8dc0123      # run 28 pasien, model terkunci
+git clone https://github.com/riset-talasemia-ugm/rbc-model-jetson.git
+bash rbc-model-jetson/unduh.sh                     # ±1 GB ke rbc-model-jetson/bobot/, cek SHA256
+git clone https://github.com/riset-talasemia-ugm/sardjito-atribut-eksperimen.git   # kode praproses; repo privat
+git -C sardjito-atribut-eksperimen checkout 8dc0123
 ```
 
-**[pengguna]** login Hugging Face (token baca; jangan ditulis ke file repo):
-```bash
-huggingface-cli login
-```
+**[pengguna]** repo `sardjito-atribut-eksperimen` privat: login GitHub dulu (`gh auth login`, atau token saat `git clone`).
 
-Cari folder hasil run `8dc0123`:
-```bash
-python - <<'EOF'
-from huggingface_hub import list_repo_files
-f = list_repo_files("kafkuy/sardjito-rbc-hasil")
-print(*sorted({p.rsplit('/', 2)[0] for p in f if '8dc0123' in p}), sep="\n")
-EOF
-```
-Unduh dua hal ke `~/model` (`huggingface-cli download kafkuy/sardjito-rbc-hasil --include "<folder>/*" --local-dir ~/model`):
-- `atribut_reinhard_fg/<run>/fold0..4/`: `klasifikator.pth`, `reinhard.json`, `ukuran.json`;
-- Cellpose fold 0: `cellpose.pth` (yang juga dipakai validasi eksternal 98 pasien).
-
-**Cek:** `find ~/model -name klasifikator.pth | wc -l` = 5 dan ada satu `cellpose.pth`. Kalau nama folder tidak jelas, tanyakan ke pengguna; jangan menebak run lain.
+**Cek:** `unduh.sh` diakhiri dua baris `OK` (`cellpose_prune30.pth`, `convnext_atto_nokd.pth`).
 
 ## 6. Uji model di Jetson
 
-`--gambar-dir` harus berisi subfolder per batch.
+Model dasar Cellpose-SAM (`cpsam`, ±1,2 GB, publik) diunduh otomatis oleh cellpose saat pertama kali, lalu dipangkas dan ditimpa bobot `cellpose_prune30.pth`.
 ```bash
-mkdir -p ~/uji/contoh && cp ~/thalassemia-capture-app/contoh/*.jpg ~/uji/contoh/
-tegrastats --interval 1000 > ~/uji/tegrastats.log &
-python -m atribut.validasi_eksternal \
-  --gambar-dir ~/uji --run-dir ~/model/atribut_reinhard_fg/<run> \
-  --cellpose ~/model/<folder cellpose>/cellpose.pth --out ~/uji/hasil
+source ~/venv-model/bin/activate
+export CELLPOSE_LOCAL_MODELS_PATH=~/model/cellpose
+tegrastats --interval 1000 > ~/tegrastats.log &
+python ~/rbc-model-jetson/uji_model.py --kode ~/sardjito-atribut-eksperimen \
+  --gambar ~/thalassemia-capture-app/contoh --keluar ~/hasil-uji.json
 kill %1
 ```
 
-**Cek dan catat:** baris `GPU:` menyebut Orin (bukan CPU); waktu per foto; memori puncak (RAM di `tegrastats.log`); jumlah sel per foto masuk akal (puluhan sampai ratusan).
+**Cek dan catat:** baris `GPU:` menyebut Orin (bukan `CPU`); detik per gambar (gambar pertama = pemanasan, tidak dihitung); jumlah sel per gambar masuk akal (puluhan sampai ratusan); memori GPU puncak dan RAM tertinggi di `~/tegrastats.log`.
 
 Risiko yang belum diuji:
-- **Cellpose-SAM (ViT-L)** bagian terberat; bisa kehabisan memori di Orin Nano 8 GB. Tutup aplikasi dan browser selama uji. Kalau tetap kehabisan memori, laporkan, jangan ubah kode riset.
-- Ensemble 5 fold menjalankan klasifikator 5 kali. Kalau terlalu lambat, kandidat: satu fold FP16 atau murid ConvNeXt-atto KD (hasil kompresi run 28 pasien di HF).
+- **Cellpose-SAM (ViT-L)**, walau dipangkas 30%, bagian terberat; bisa kehabisan memori di Orin Nano 8 GB. Tutup aplikasi dan browser selama uji. Kalau kehabisan memori, laporkan, jangan ubah kode riset.
+- Pasangan Cellpose prune30 + ConvNeXt-atto belum pernah dievaluasi akurasinya (keduanya dievaluasi terpisah). Uji ini mengukur kecepatan dan memastikan keluarannya masuk akal, bukan akurasi.
+- Ensemble 5 fold ConvNeXt-tiny dan Cellpose asli (model utama naskah) tidak dipakai di sini; ada di HF `kafkuy/sardjito-rbc-hasil` bila perlu dibandingkan.
 
 ## 7. Melaporkan hasil
 
